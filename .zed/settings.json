@@ -26,6 +26,15 @@
           "arguments": ["--stdin-filepath", "{buffer_path}"]
         }
       }
+    },
+    "Gleam": {
+      "format_on_save": "on",
+      "formatter": {
+        "external": {
+          "command": "gleam",
+          "arguments": ["format", "--stdin"]
+        }
+      }
     }
   }
 }
