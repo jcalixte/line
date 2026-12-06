@@ -111,7 +111,7 @@ entries:
       name: bluebin-invitation-redirect
     attrs:
       mode: static
-      target_static: https://bluebin.app/
+      target_static: https://line.bluebin.app/
 
   - model: authentik_flows.flowstagebinding
     identifiers:

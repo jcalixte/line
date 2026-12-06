@@ -616,7 +616,7 @@ fn create_invitation(
             Error(invitations.NoToken) ->
               wisp.response(503)
               |> wisp.string_body(
-                "AUTHENTIK_TOKEN is not set, so Bluebin cannot call authentik",
+                "AUTHENTIK_TOKEN is not set, so Line cannot call authentik",
               )
             Error(invitations.Refused(status)) ->
               wisp.response(502)

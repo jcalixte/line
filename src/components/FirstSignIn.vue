@@ -57,12 +57,12 @@ async function save() {
               d="M14 10a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2l0 -2"
             />
           </svg>
-          <span class="text-xl font-semibold text-base-content">Bluebin</span>
+          <span class="text-xl font-semibold text-base-content">Line</span>
         </div>
         <div>
           <h1 id="first-sign-in-title" class="text-2xl font-semibold">Welcome</h1>
           <p class="mt-1 text-sm opacity-80">
-            Give your first and last name. Your team sees this name on your work. Bluebin asks only
+            Give your first and last name. Your team sees this name on your work. Line asks only
             once.
           </p>
         </div>
@@ -96,7 +96,7 @@ async function save() {
           <span>Your name was not saved: {{ problem }}</span>
         </div>
         <button type="submit" class="btn btn-primary" :disabled="!ready || saving">
-          Continue to Bluebin
+          Continue to Line
         </button>
       </div>
     </form>

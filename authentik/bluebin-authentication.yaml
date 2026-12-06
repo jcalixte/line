@@ -69,3 +69,20 @@ entries:
       slug: bluebin
     attrs:
       icon: https://git.apoena.dev/julien/bluebin/raw/branch/main/public/favicon.svg
+
+  # line.bluebin.app. Made in the admin interface first (provider, application,
+  # binding to bluebin-users, outpost bluebin); this import only updates them.
+  - model: authentik_providers_proxy.proxyprovider
+    identifiers:
+      name: line
+    attrs:
+      mode: forward_single
+      external_host: https://line.bluebin.app
+      authentication_flow: !KeyOf flow
+
+  - model: authentik_core.application
+    identifiers:
+      slug: line
+    attrs:
+      meta_launch_url: https://line.bluebin.app/
+      icon: https://line.bluebin.app/favicon.svg

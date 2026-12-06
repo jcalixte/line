@@ -27,7 +27,7 @@ assert_json() {
   printf '%s' "$2" | jq -e "$1"
 }
 
-echo "Bluebin API smoke test against $BASE"
+echo "Line API smoke test against $BASE"
 
 health=$(curl -fsS "$BASE/api/health" || true)
 check "GET /api/health answers OK" test "$health" = "OK"

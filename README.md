@@ -1,6 +1,6 @@
-# Bluebin
+# Line
 
-[bluebin.app](https://bluebin.app)
+[line.bluebin.app](https://line.bluebin.app), the tool of the [Bluebin](https://bluebin.app) platform that runs a Line.
 
 A pull system for software teams, built on Toyota Production System principles: Takt Time, one-piece flow, Heijunka and Just-In-Time.
 
@@ -15,10 +15,10 @@ pnpm dev:sim       # the Simulation on :5173, no API needed (after pnpm sim)
 pnpm lint          # oxlint  (pnpm lint:fix to autofix)
 pnpm fmt           # oxfmt   (pnpm fmt:check to verify only)
 pnpm build         # vue-tsc + vite build, the same build Coolify runs
-pnpm build:sim     # the same for the Simulation (try.bluebin.app)
+pnpm build:sim     # the same for the Simulation (try.line.bluebin.app)
 
 cd backend && gleam run     # API on :8000 (needs Erlang/OTP and a C toolchain)
-docker build -t bluebin . && docker run -p 8000:8000 bluebin
+docker build -t line . && docker run -p 8000:8000 line
                             # SPA + API in one image, as deployed, on :8000
 ```
 
@@ -35,7 +35,7 @@ deploy before it reaches production.
 
 ## Deploy
 
-Pushes to `main` are picked up by Coolify at https://platform.apoena.dev and land on https://bluebin.app.
+Pushes to `main` are picked up by Coolify at https://platform.apoena.dev and land on https://line.bluebin.app.
 
 One image: the Gleam API serves the built SPA from `static/`. Coolify builds it
 with the Dockerfile build pack and does a rolling update: the new container
@@ -49,7 +49,8 @@ deploy.
 ### Sign-in and Workspaces
 
 Traefik forward auth sends each request to the authentik outpost `bluebin`
-(provider and app `bluebin`), which signs people in on `auth.bluebin.app`. It
+(provider and app `line`, external host `https://line.bluebin.app`), which
+signs people in on `auth.bluebin.app`. It
 copies the `X-authentik-uid` header from the outpost's answer, which replaces any value the client sends. The API trusts only that
 header: each uid is one Workspace. A request without it gets `401` with
 `BLUEBIN_SSO=on`, and uses the shared `anonymous` Workspace with SSO off; a uid
@@ -89,7 +90,7 @@ A Shared Line also opens with no sign-in, look only, at its look-only link
 `GET` routes of the role table only). The Line menu has **Copy look-only
 link**. The API reads no identity on these paths, and answers `404` for a
 Private Line and with SSO off. authentik must let these paths through: in the
-proxy provider `bluebin`, **Unauthenticated Paths** (one regex per line,
+proxy provider `line`, **Unauthenticated Paths** (one regex per line,
 written to match the path alone and the full URL):
 
 ```
@@ -116,18 +117,18 @@ API with `BLUEBIN_SSO=on gleam run` to see the first sign-in screen.
 Only members of the authentik group `bluebin-users` get in. Sign-up is by
 invitation only: import [`authentik/bluebin-invitation.yaml`](./authentik/bluebin-invitation.yaml)
 once in authentik (Flows and Stages > Flows > Import). The new user joins
-`bluebin-users` and lands on bluebin.app.
+`bluebin-users` and lands on line.bluebin.app.
 
-Bluebin has its own sign-in look: import
+The Bluebin platform has its own sign-in look: import
 [`authentik/bluebin-authentication.yaml`](./authentik/bluebin-authentication.yaml)
 the same way. It makes the flow `bluebin-authentication` from the stages of
 `default-authentication-flow` and sets it as the authentication flow of the
-provider `bluebin`; other apps keep the default sign-in. Both Bluebin flows use
+provider `line`; other apps keep the default sign-in. Both Bluebin flows use
 the `sidebar_left` layout and
 [`authentik/bluebin-background.svg`](./authentik/bluebin-background.svg).
 A user who already has an authentik session skips the sign-in page.
 
-Bluebin has its own authentik domain, `auth.bluebin.app`: the same authentik
+The Bluebin platform has its own authentik domain, `auth.bluebin.app`: the same authentik
 as `auth.apoena.dev`, with a second domain on the Coolify service `Auth`.
 Import [`authentik/bluebin-brand.yaml`](./authentik/bluebin-brand.yaml) after
 the two flows. It makes the brand of `auth.bluebin.app` (the Bluebin icon,
@@ -136,8 +137,8 @@ container `ak-outpost-bluebin` on the Docker network `coolify`. The
 forward-auth label of the app points at
 `http://ak-outpost-bluebin:9000/outpost.goauthentik.io/auth/traefik`. The
 outpost uses `auth.bluebin.app` for both its API calls and the browser, so the
-session that the invitation sign-up makes is the one that bluebin.app asks
-for.
+session that the invitation sign-up makes is the one that line.bluebin.app
+asks for.
 
 The default authentik brand is shared by every other app on `auth.apoena.dev`.
 [`authentik/apoena-brand.yaml`](./authentik/apoena-brand.yaml) gives it the
@@ -171,7 +172,7 @@ authentik under Directory > Invitations. In dev, the Vite proxy signs in as
 
 ## Simulation
 
-[try.bluebin.app](https://try.bluebin.app/line) shows one Line that lives
+[try.line.bluebin.app](https://try.line.bluebin.app/line) shows one Line that lives
 only in the page, with no sign-in and no server call: nothing is saved, and a
 reload starts it again from the demo data. **Play as** picks the owner or any
 Team Member, at any time; **Restart…** loads the demo data again, or starts
@@ -186,7 +187,7 @@ Calendar of the Simulation has no holidays: its card hides them.
 
 [`Dockerfile.simulation`](./Dockerfile.simulation) makes a static nginx image
 of it ([`simulation.nginx.conf`](./simulation.nginx.conf)). It is its own Coolify
-app, on `try.bluebin.app`, with no forward-auth labels: it reads no real Line,
+app, on `try.line.bluebin.app`, with no forward-auth labels: it reads no real Line,
 so it needs no sign-in. The main `Dockerfile` compiles `sim/` too, because
 vue-tsc checks the Simulation code.
 

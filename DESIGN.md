@@ -1,6 +1,6 @@
-# Bluebin — Design (QFD)
+# Line — Design (QFD)
 
-This document designs Bluebin: how a team designs its Line and then runs its daily work in it, with pull, Takt Time and Heijunka. It does not define terms: every term in **bold** is defined in [CONTEXT.md](./CONTEXT.md). Decisions that are hard to reverse go in [docs/adr/](./docs/adr/).
+This document designs Line, the tool of the Bluebin platform that runs a Line: how a team designs its Line and then runs its daily work in it, with pull, Takt Time and Heijunka. It does not define terms: every term in **bold** is defined in [CONTEXT.md](./CONTEXT.md). Decisions that are hard to reverse go in [docs/adr/](./docs/adr/).
 
 Strength weights used in matrices: **9** strong, **3** medium, **1** weak, blank none.
 
@@ -8,7 +8,7 @@ Strength weights used in matrices: **9** strong, **3** medium, **1** weak, blank
 
 ## House of Quality
 
-The at-a-glance view of the design: the 14 Goals (§1) against 13 key Functions (§2) chosen for their cross-cutting weight, with the roof conflicts (§6), the derived weights (§5) and, on the right, how Bluebin is meant to score against the three alternatives a team already has (Jira, Linear, a physical board). Rows are grouped, and coloured, by the parts of the TPS house in §1, so they are not in Goal order. The blue boxes mark the 3 Functions with the highest weight. In the comparative evaluation, each alternative has its own colour: Bluebin blue, Jira orange, Linear purple, physical board brown. Red and green are kept for OK / NOK status only, so neither house uses them.
+The at-a-glance view of the design: the 14 Goals (§1) against 13 key Functions (§2) chosen for their cross-cutting weight, with the roof conflicts (§6), the derived weights (§5) and, on the right, how Line is meant to score against the three alternatives a team already has (Jira, Linear, a physical board). Rows are grouped, and coloured, by the parts of the TPS house in §1, so they are not in Goal order. The blue boxes mark the 3 Functions with the highest weight. In the comparative evaluation, each alternative has its own colour: Line blue, Jira orange, Linear purple, physical board brown. Red and green are kept for OK / NOK status only, so neither house uses them.
 
 ```tikz
 % =====================================================================
@@ -327,13 +327,13 @@ The at-a-glance view of the design: the 14 Goals (§1) against 13 key Functions 
 \def\qfdWhatsTitle{Goals (TPS house)}
 \def\qfdCmpW{3.8}
 \qfdshowaltfourtrue
-\def\qfdAltOneLabel{Bluebin (target)}
+\def\qfdAltOneLabel{Line (target)}
 \def\qfdAltTwoLabel{Jira}
 \def\qfdAltThreeLabel{Linear}
 \def\qfdAltFourLabel{Physical board + cards}
 % Coordinate of score #2 (0--5) on the row of Goal #1.
 \newcommand{\bbEv}[2]{({\qfdNH + (#2+0.5)*\qfdCmpW/6}, {-#1 + 0.5})}
-\def\qfdProjectTitle{Bluebin}
+\def\qfdProjectTitle{Line}
 \def\qfdConcept{A \textbf{pull} system where \textbf{Kanbans} start \textbf{Work Stations}, \textbf{Heijunka} levels the \textbf{Demands}, and each \textbf{Piece} reaches the \textbf{Client} at \textbf{Takt Time}.}
 
 \begin{document}
@@ -427,8 +427,8 @@ The at-a-glance view of the design: the 14 Goals (§1) against 13 key Functions 
     \draw[bbJit, line width=1.1pt] ({\c - 1}, {-\qfdNW - 3}) rectangle (\c, {-\qfdNW - 4});
   \foreach \r/\t in {1/Target, 2/Difficulty (1--5), 3/Absolute weight, 4/Relative weight \%}
     \node[anchor=east, font=\scriptsize\itshape] at (-0.1, {-\qfdNW - \r + 0.5}) {\t};
-  % --- Comparative evaluation: Bluebin vs the three alternatives ---
-  % Bluebin (target)
+  % --- Comparative evaluation: Line vs the three alternatives ---
+  % Line (target)
   \draw[qfdalt1ln] \bbEv{1}{5} -- \bbEv{2}{5} -- \bbEv{3}{4} -- \bbEv{4}{5} -- \bbEv{5}{5}
     -- \bbEv{6}{4} -- \bbEv{7}{5} -- \bbEv{8}{4} -- \bbEv{9}{4} -- \bbEv{10}{4}
     -- \bbEv{11}{5} -- \bbEv{12}{5} -- \bbEv{13}{5} -- \bbEv{14}{5};
@@ -458,9 +458,9 @@ The at-a-glance view of the design: the 14 Goals (§1) against 13 key Functions 
 
 ### Where we land
 
-The right-hand zone scores each Goal 0–5 for four alternatives. The **Bluebin** column holds target scores, set before the build (G11–G14 on 2026-11-10). **Jira** and **Linear** get one column each: they fail the lean Goals in the same way, but they differ on the other Goals. Jira gives reports and configuration, with slow capture. Linear gives speed, with an opinionated workflow. **Physical board** is the shop-floor baseline: a wall, cards and a Heijunka box.
+The right-hand zone scores each Goal 0–5 for four alternatives. The Line column holds target scores, set before the build (G11–G14 on 2026-11-10). **Jira** and **Linear** get one column each: they fail the lean Goals in the same way, but they differ on the other Goals. Jira gives reports and configuration, with slow capture. Linear gives speed, with an opinionated workflow. **Physical board** is the shop-floor baseline: a wall, cards and a Heijunka box.
 
-| Goal                                 | Bluebin | Jira | Linear | Physical board | Reading                                                                                                          |
+| Goal                                 | Line    | Jira | Linear | Physical board | Reading                                                                                                          |
 | ------------------------------------ | :-----: | :--: | :----: | :------------: | ---------------------------------------------------------------------------------------------------------------- |
 | G1 Takt Time visible to all          |    5    |  1   |   1    |       2        | No alternative knows **Takt Time**; a board shows due dates, not a gap that moves with **Working Time**          |
 | G2 Pull, every **Deviation** visible |    5    |  1   |   1    |       3        | A WIP limit can be ignored silently; a missing physical card is at least visible, but leaves no reason           |
@@ -479,11 +479,11 @@ The right-hand zone scores each Goal 0–5 for four alternatives. The **Bluebin*
 
 What the scores say:
 
-1. Bluebin leads on G1, G2, G4 and G6 (**Takt Time**, pull with a reason, Jidoka and Heijunka), where no alternative competes. These Goals are the product.
+1. Line leads on G1, G2, G4 and G6 (**Takt Time**, pull with a reason, Jidoka and Heijunka), where no alternative competes. These Goals are the product.
 2. The physical board beats us on G7, G8 and G10, the costs of software. They set hard budgets: live screens (§8), recording in 10 s or less (F31), and change-while-running (F40), even though F40 ranks last by weight and first by difficulty.
 3. Jira is the threat on G9 (reports) and G10 (configuration); Linear is the threat on G5 (next thing) and G8 (speed of capture). Each tool is strong on one side only, so our bar is the better of the two on each Goal.
 4. On G8, Linear scores 4, the same as us, and F31 alone keeps us level. If the reason prompt grows past 10 s, Linear leads on the Goal that every **Team Member** touches all day.
-5. G11 and G12 are hygiene: Linear and Jira set the bar, and we aim one point under it. These Goals must not stop a team from choosing Bluebin; they do not make a team choose it.
+5. G11 and G12 are hygiene: Linear and Jira set the bar, and we aim one point under it. These Goals must not stop a team from choosing Line; they do not make a team choose it.
 6. On G14, the paper game wins in one training room. The **Simulation** must win on fidelity and distance: the same rules as the real **Line** (F66), one link, no install, and each **Guest** on their own screen as their own **Team Member** (F67–F69).
 
 ---
@@ -507,7 +507,7 @@ User-facing outcomes, weight 1–10, grouped by the parts of the Toyota Producti
   body/.style={font=\scriptsize, align=center, text width=#1 cm},
   ids/.style={font=\scriptsize\itshape, align=center}]
   % Title
-  \node[font=\large\bfseries] at (7, 14.3) {Bluebin --- the TPS house};
+  \node[font=\large\bfseries] at (7, 14.3) {Line --- the TPS house};
   % Roof
   \draw[box=bbRoof] (-0.8, 9) -- (7, 13.4) -- (14.8, 9) -- cycle;
   \node[head=bbRoof] at (7, 11.25) {Roof --- Client satisfaction};
@@ -667,7 +667,7 @@ Measurable responsibilities. Direction: ↑ higher is better, ↓ lower is bette
 | F64 | Show the **Helpers** of a **Piece** in the **Line** view, on the **Rework** card, and in the **Helper**'s own **Assignments** | ↑ | 100 % of **Helpers** visible, with no click | G7 |
 | F65 | Show every **Team Member** of the **Line** with all their **Assignments** (active, paused, waiting **Rework**), what they help, and the **Pieces** and **Rework** nobody holds, so the team sees where work piles up and reassigns it (F21); each name opens that **Team Member**'s next thing (F19), except for a Member who sees only their own work | ↑ | all **Team Members** on 1 screen, ≤ 2 s after a flow event | G7 |
 | **Training Within Industry — Simulation** | | | | |
-| F66 | Run the **Line** routes and the access guard (C7) in the visitor's page, from the demo data, with no server call; nothing is saved, and a **Team Member** practises the real rules | → | 0 server calls; `pnpm sim:test` passes on the rules of bluebin.app | G14 |
+| F66 | Run the **Line** routes and the access guard (C7) in the visitor's page, from the demo data, with no server call; nothing is saved, and a **Team Member** practises the real rules | → | 0 server calls; `pnpm sim:test` passes on the rules of line.bluebin.app | G14 |
 | F67 | Invite **Guests** with one link that opens the **Simulation** of the **Host** | ↓ | link ready ≤ 5 s; 1 click to copy | G14 |
 | F68 | Let each **Guest** pick one **Team Member** that no other **Guest** plays, and show its **Work Stations** and the ones it is **Team Leader** of | → | 0 **Team Members** played by two **Guests** | G14 |
 | F69 | Answer each call of a **Guest** on the **Host**, as its **Team Member** and through the access guard (C7); the **Host** plays the owner and each **Team Member** that no **Guest** picks | ↓ | ≤ 1 s on one network; 0 calls outside the role of that **Team Member** | G14 |
@@ -785,7 +785,7 @@ Core How decisions, shared by many Functions:
   - A **Guest** loads no SQLite: each API call of its SPA goes to the **Host** as one request (15 s timeout), and the **Host** answers it with H31 as `Member(<Team Member>)`, so C7 refuses the owner-only routes and acts for no other **Team Member**
   - Seats (`seats.ts`) map each **Team Member** to one peer: `claim` refuses a **Team Member** that another **Guest** plays or that left the **Line**; a **Guest** that leaves frees its seat; after a change, the seats of removed **Team Members** go
   - After each change, the **Host** sends `change` and the seats; each **Guest** reads again, as after an SSE event (H5)
-- **How H34 — a relay on a Bluebin server** (rejected, see T14: try.bluebin.app is a static image, and a server would hold the visitors' **Lines**)
+- **How H34 — a relay on a Line server** (rejected, see T14: try.line.bluebin.app is a static image, and a server would hold the visitors' **Lines**)
 - **How H35 — a copy of the Line on each Guest, kept in sync** (rejected, see T14: many writers, so the rules run in several places and the copies can differ)
 
 - **How H36 — the grid of steps, with empty cells and a parent Branch** (chosen, see T15)
@@ -808,11 +808,11 @@ Components that realise these How decisions:
 - **C2** API — Gleam (wisp + mist): flow rules, **Deviations**, **Priority List** ordering, Heijunka sequencer
 - **C3** Store — SQLite (sqlight): flow event log + current-state tables (H3)
 - **C4** Event stream — Server-Sent Events from mist (H5)
-- **C5** Deploy — Coolify, one image (the API serves the SPA), rolling updates, on bluebin.app
+- **C5** Deploy — Coolify, one image (the API serves the SPA), rolling updates, on line.bluebin.app
 - **C6** Accounts store — `data/accounts.db` (H8)
 - **C7** Access guard — `bluebin/access` in C2 (H10)
 - **C8** Forward-auth headers — `X-authentik-email`, `X-authentik-name` (ADR-0003)
-- **C9** Simulation — `sim/` (Gleam to JavaScript) and sql.js, in a static nginx image on try.bluebin.app (H31)
+- **C9** Simulation — `sim/` (Gleam to JavaScript) and sql.js, in a static nginx image on try.line.bluebin.app (H31)
 - **C10** Simulation sharing — `src/simulation/share.ts` and `seats.ts` on Trystero, with C1 `GuestGate` and `SimulationBar` (H33)
 
 Changes to existing components for G11 and G12: C1 gets `/w/<owner-uid>/lines/<id>/<view>` URLs (H12), the **Line** menu grouped by **Workspace**, **Shared** or **Private** in the New Line form and the **Line** menu, an email and "not linked yet" on each **Team Member** in Design, a first sign-in screen for first and last name, and the own **Assignments** after sign-in. C6 gets the **Shared** flag of each **Line** as a dated log (`line_share_change`, the last row wins; existing **Lines** stay **Private**), not C3: a new **Line** schema version would make the old container refuse every **Line** during a rolling deploy. C2 gets the **Account** routes.
@@ -900,11 +900,11 @@ Symbols: `⊗` strong conflict, `×` mild conflict.
 | C2  | API: Gleam (wisp + mist)                                                              | HTTP actions; pull rules and **Deviations**; **Priority List** and **Assignment** ordering; Heijunka sequencer; measures                                                                | F6–F26, F30–F34, F40             | —                                                                           |
 | C3  | Store: SQLite (sqlight)                                                               | Flow event log and current-state tables, written in one transaction                                                                                                                     | F34, F38, F40                    | [ADR-0002](./docs/adr/0002-flow-event-log-with-current-state.md)            |
 | C4  | Event stream: Server-Sent Events from mist                                            | Pushes each new flow event to the open screens                                                                                                                                          | F2, F3, F15, F17, F28            | —                                                                           |
-| C5  | Deploy: Coolify, one image with rolling updates, bluebin.app                          | Hosting                                                                                                                                                                                 | —                                | —                                                                           |
+| C5  | Deploy: Coolify, one image with rolling updates, line.bluebin.app                     | Hosting                                                                                                                                                                                 | —                                | —                                                                           |
 | C6  | Accounts store: `data/accounts.db` (sqlight)                                          | Each **Account** (uid, email, first and last name) and each link (**Workspace**, **Line**, **Team Member**, email), one email per **Line**; the dated log of **Shared** and **Private** | F43–F47                          | [ADR-0004](./docs/adr/0004-account-links-live-in-one-shared-accounts-db.md) |
 | C7  | Access guard: Gleam module `bluebin/access` in C2                                     | Role of the **Account** in the **Line**, per-route role table, `teamMember` check, `404` for a **Private Line** on the API and the live stream                                          | F48–F50, F52, F53                | —                                                                           |
 | C8  | Forward-auth headers: Traefik `authResponseHeaders` in the Coolify custom labels (C5) | Adds `X-authentik-email` and `X-authentik-name`, written by authentik only                                                                                                              | F44, F52                         | [ADR-0003](./docs/adr/0003-link-team-members-to-accounts-by-email.md)       |
-| C9  | Simulation: `sim/` (Gleam to JavaScript) and sql.js, static nginx image (`Dockerfile.simulation`) on try.bluebin.app | The **Line** routes and C7 in the visitor's page, from the demo data; nothing saved | F66 | — |
+| C9  | Simulation: `sim/` (Gleam to JavaScript) and sql.js, static nginx image (`Dockerfile.simulation`) on try.line.bluebin.app | The **Line** routes and C7 in the visitor's page, from the demo data; nothing saved | F66 | — |
 | C10 | Simulation sharing: `src/simulation/share.ts` and `seats.ts` on Trystero (WebRTC, Nostr relays) | Invite link, seats, the calls of each **Guest** answered by the **Host**, `change` to every **Guest**, end for every **Guest** | F67–F71 | — |
 
 ---
@@ -965,7 +965,7 @@ Symbols: `⊗` strong conflict, `×` mild conflict.
 | 1 | F69 a **Guest** acts only as its **Team Member** | 0 calls outside its role | `pnpm test` (`seats.test.ts`) and `pnpm sim:test`; the role check is C7 itself | Hide **Invite…**; the **Simulation** alone still works |
 | 2 | F67 a **Guest** finds its **Host** | ≤ 10 s | The "looking" screen of `GuestGate`, tried from two networks | **Look again**, and **Play a Simulation alone** as the main action (built); a TURN server only if teams ask (§9 tensions) |
 | 3 | F69 / F70 answer and update | ≤ 1 s / ≤ 2 s | Time from a **Guest** click to its screen update, with 5 **Guests** | Send the changed data with `change`, so that a **Guest** does not read again |
-| 4 | F66 the rules of bluebin.app | 0 differences | `pnpm sim:test` after each backend change | Hide the action in the **Simulation** until its route runs on both targets |
+| 4 | F66 the rules of line.bluebin.app | 0 differences | `pnpm sim:test` after each backend change | Hide the action in the **Simulation** until its route runs on both targets |
 
 ### Branches and nested Splits (F74–F77)
 
@@ -990,11 +990,11 @@ Symbols: `⊗` strong conflict, `×` mild conflict.
 | T7 | The last 20 passes, at least 5 (H15), over the last 7 days (H16) and the Measures period (H17) | Fresh on a fast **Line**, enough on a slow one; no hidden state in Design | Not the F10 window; lags a **Line** change by up to 20 passes (R13) | — |
 | T8 | A cause on each `piece_paused`, and F55 without the `held` pauses, over a paused share in the hint, or **Touch Time** only | Cuts the WIP loop at its source, keeps **Rework** as a real loss | One more field on the event; old pauses with no cause count as `held` | — |
 | T9 | A `released_at` column and a `piece_released` event (H19), over `held` and `released` states (H20) and a `release` table (H21) | Smallest change; **Lead Time** to **Release** and the hold wait come from data that the event log already carries | "Released together" is only a shared moment, with no record of the group | — |
-| T10 | Squash to version 2 and wipe the workspaces (H22), over a migration step (H23, H24) | No migration code; the code says **Deployment** on disk and on the wire | All workspace data on bluebin.app, the **Public Workspace** included, is lost a second time in two days | — |
+| T10 | Squash to version 2 and wipe the workspaces (H22), over a migration step (H23, H24) | No migration code; the code says **Deployment** on disk and on the wire | All workspace data on bluebin.app (now line.bluebin.app), the **Public Workspace** included, is lost a second time in two days | — |
 | T11 | An additive migration step v2 → v3 (H29), over a third wipe (H28) and a hidden `create table if not exists` (H30) | No data lost for a feature that only adds a table; the version still describes the schema | A migration path to keep and test for each version; "never migrate" becomes "migrate only what adds" | [ADR-0006](./docs/adr/0006-additive-schema-changes-migrate.md) |
 | T12 | `helping` pauses count in F55 like `rework` (R14), over `held` (dropped) and a separate measure | The suggestion sees all the capacity lost to defects, on every **Work Station** the defect pulls people from | A **Work Station** whose **Team Members** help often gets a higher suggestion; the root cause is the defect, so F16 must show it | — |
-| T13 | The **Simulation** in the page (H31), over a **Public Workspace** on the server (H32) | A team practises with no sign-in and no risk to a real **Line**, and no visitor changes the **Line** of another; no visitor data on a server; try.bluebin.app is a static image | **Line** routes cannot call Erlang-only code; a second build to keep green (`pnpm sim:test`); no holidays (R16); nothing is saved | — |
-| T14 | Peer to peer, the **Host** keeps the only copy (H33), over a relay server (H34) and synced copies (H35) | Still no server; one writer and one guard, as on bluebin.app; a **Guest** loads no SQLite | Two browsers that cannot connect directly (no TURN) cannot play together; depends on public Nostr relays; the **Simulation** ends with the page of the **Host** | — |
+| T13 | The **Simulation** in the page (H31), over a **Public Workspace** on the server (H32) | A team practises with no sign-in and no risk to a real **Line**, and no visitor changes the **Line** of another; no visitor data on a server; try.line.bluebin.app is a static image | **Line** routes cannot call Erlang-only code; a second build to keep green (`pnpm sim:test`); no holidays (R16); nothing is saved | — |
+| T14 | Peer to peer, the **Host** keeps the only copy (H33), over a relay server (H34) and synced copies (H35) | Still no server; one writer and one guard, as on line.bluebin.app; a **Guest** loads no SQLite | Two browsers that cannot connect directly (no TURN) cannot play together; depends on public Nostr relays; the **Simulation** ends with the page of the **Host** | — |
 | T15 | The grid of steps with empty cells and a parent **Branch** (H36), over a tree with no steps (H37) and a graph (H38) | An additive migration; `DesignView` and `LineView` keep their grid; the columns read as stages on the wall TV | A short **Branch** shows empty cells; the steps keep a name that [CONTEXT.md](./CONTEXT.md) avoids for a **Work Station**, and a column can group **Work Stations** that share no stage | — |
 
 ### Tensions being watched (unresolved by design)
@@ -1006,7 +1006,7 @@ Symbols: `⊗` strong conflict, `×` mild conflict.
 - **A Workspace cannot move to another owner** (T5). The owner's uid is the **Workspace** directory. **Trigger to revisit:** an owner leaves a team that keeps working.
 - **The wall TV cannot act for linked Team Members** (R7). **Trigger to revisit:** stale **Assignments** (F33) above 5 % on teams with linked **Team Members**.
 - **Orphan links after a Reset or a removed Team Member** (H8). Harmless, because a link counts only while its **Team Member** exists. **Trigger to revisit:** orphan links outnumber live ones, or a cleanup misses a case.
-- **The Account's name is asked once, never synced from authentik** (F44). **Trigger to revisit:** people change their name in authentik and expect Bluebin to follow.
+- **The Account's name is asked once, never synced from authentik** (F44). **Trigger to revisit:** people change their name in authentik and expect Line to follow.
 - **The suggestion assumes enough capacity** (T6, R12). **Trigger to revisit:** a **Work Station** at its suggested count still starves the one after it, while F10 does not flag it.
 - **Past pauses have no cause** (T8). They all count as `held`, so old Rework pauses are dropped too, and the first suggestions run low. **Trigger to revisit:** a **Line** with much past **Rework** gets suggestions below its real need.
 - **A held Demand stays in the Takt Time of the Line** (F60). Until its last **Release**, it makes the **Takt Time** of the **Line** shorter than the work left, so F10 and F55 are stricter during a hold; its **Takt Gap** cannot raise an **Andon**, because all its **Pieces** are deployed. **Trigger to revisit:** a team acts on bottleneck flags or **Blue Bin** suggestions that come only from held **Demands**.
@@ -1030,11 +1030,11 @@ Symbols: `⊗` strong conflict, `×` mild conflict.
 - **Finish accepts a Piece under Rework.** `flow.finish` put a **Piece** with an open **Rework** in a **Blue Bin** with no trace, so the defect left the **Work Station** that found it while its **Rework** stayed open. Resolved (2026-11-08): finishing the **Piece** accepts the repair and closes its **Rework** (`rework_repaired` with `by: finish`), ends its help and frees its repairer. **Rework Time** ends at that moment and **First Pass Yield** still counts the defect. The holder of the **Piece** still gets **Help the Rework** as next thing until the repair.
 - **Person vs Team Member.** [CONTEXT.md](./CONTEXT.md) renamed **Person** to **Team Member** (2026-11-06). Resolved everywhere: the code, the SPA text, the docs, and then in one hard rename the wire and the disk (`/api/team-members`, the JSON fields `teamMember`, `teamMemberId` and `teamMembers`, the `?teamMember=` link, the `team_member` and `station_team_member` tables, and the stored `team_member_*` changes). The schema then restarted from one version, with no data kept. Ids keep their `pe-` prefix.
 - **Flow actions name any Team Member.** Each flow action took the **Team Member** from the request body, so any client acted as anyone. Resolved for the actions that name one (pull, **Andon**, close an **Andon**, **Assignment**): C7 checks it (F50). Open: finish, deliver, **Rework**, repair and make urgent name no **Team Member**, so a **Team Member** can do them on another one's **Piece**; and a linked **Team Member** cannot hand an **Assignment** to someone else, nor can the owner hand one to a linked **Team Member**.
-- **Owner of the public Workspace.** [CONTEXT.md](./CONTEXT.md) said each **Workspace** has one owner **Account**, but the public **Workspace** of visitors who are not signed in had none, and everyone could change it. Resolved: the **Public Workspace** is the **Workspace** of one chosen **Account** (`akadmin`), which alone changes it; everyone else only looks. Its **Shared Lines** open with no sign-in by their look-only link (F53), like every other **Shared Line**. Superseded (2026-11-08): the **Public Workspace** is gone; the **Simulation** ([try.bluebin.app](https://try.bluebin.app)) runs the demo data in the visitor's page, with no server and no database.
+- **Owner of the public Workspace.** [CONTEXT.md](./CONTEXT.md) said each **Workspace** has one owner **Account**, but the public **Workspace** of visitors who are not signed in had none, and everyone could change it. Resolved: the **Public Workspace** is the **Workspace** of one chosen **Account** (`akadmin`), which alone changes it; everyone else only looks. Its **Shared Lines** open with no sign-in by their look-only link (F53), like every other **Shared Line**. Superseded (2026-11-08): the **Public Workspace** is gone; the **Simulation** ([try.line.bluebin.app](https://try.line.bluebin.app)) runs the demo data in the visitor's page, with no server and no database.
 - **Who sees a Shared Line.** [CONTEXT.md](./CONTEXT.md) said every **Account** able to open its **Workspace**, so only the **Team Members** of another **Line** there. Resolved (2026-11-07): anyone with its link, signed in or not, look-only. authentik lets the look-only paths through with no sign-in; with SSO on, a request with no uid then gets no **Workspace** (`401`), so a path that climbs out of `/api/s/` opens nothing.
 - **Diagrams lag G11 and G12.** The TPS house (§1) and the House of Quality did not show G11, G12, F43–F52, F54, F55 or F61–F64, nor the new words of G4 and G5. Resolved (2026-11-10): both redrawn with G11–G14; the House of Quality adds F50 and F69, and §5 is scored again.
 - **The Simulation was not in the design.** It shipped (2026-11-08) and became shared with **Guests** (2026-11-09) with no Goal, Function or Component here, while [CONTEXT.md](./CONTEXT.md) defines **Simulation**, **Host** and **Guest**. Resolved (2026-11-10): G14, F66–F71, H31–H35, C9, C10, R15–R18, T13 and T14.
-- **The Simulation read as a demo.** The first draft of G14 put the **Simulation** outside the TPS house, as a way for anyone to try Bluebin. Resolved (2026-11-10): it is off-the-line practice (Training Within Industry), so G14 sits in the foundation next to **Standardized Work**, and [CONTEXT.md](./CONTEXT.md) says so; showing Bluebin to a visitor is a side effect.
+- **The Simulation read as a demo.** The first draft of G14 put the **Simulation** outside the TPS house, as a way for anyone to try Line. Resolved (2026-11-10): it is off-the-line practice (Training Within Industry), so G14 sits in the foundation next to **Standardized Work**, and [CONTEXT.md](./CONTEXT.md) says so; showing Bluebin to a visitor is a side effect.
 - **Line Lead Time is in the glossary, not in the measures.** [CONTEXT.md](./CONTEXT.md) (2026-11-09) defines **Line Lead Time**, counts a **Piece** by its **Deployment** for the output of the **Line**, and judges that output against the **Takt Time**. C2 `measures` has neither. Open: F72 and F73, built in the order of §16.
 - **Steps in the code, not in the glossary.** [CONTEXT.md](./CONTEXT.md) lists "step" and "column" as words to avoid for a **Work Station**, but `line_step` gives each column a name, and `LineView` and `DesignView` show it. Left open (2026-11-11): H36 keeps the steps as columns, see T15 and the tension on named steps.
 - **H40 rejected what `LineView` already had.** The first draft of H39 put the arrows in the grid cells and rejected an SVG layer because it would break on resize, but `FlowConnectors` was already that layer, measured again by a `ResizeObserver`. Resolved (2026-11-12): H39 draws with `FlowConnectors`, and H40 is the cell-only drawing.
@@ -1105,7 +1105,7 @@ Why this order: slice 1 is a pure rename, so the tests prove it alone before any
 | 3 | **Helpers** on the **Line** (built) | F61, F63, F64, C1 `WorkStationCard`, C2 `line` | "+ Help…" on a **Rework** item, for the **Team Members** in its `canHelp`, the **Helpers**' names on the **Rework** and the **Piece** in hand, **Stop helping** | **Help** in 2 clicks from the **Line** view |
 | 4 | Help from the stop warning (built) | F14, C1 `DeviationDialog`, C1 `LineView`, C2 `line` | "Help <assignee> on <Piece>" first, "Go on anyway (Deviation)" second; the warning says a free **Blue Bin** does not change the stop | §8 Helpers row 5 |
 
-Why this order: slice 1 holds the rules and the data, and its tests prove them with no UI. The Simulation (try.bluebin.app) runs the same C2 code compiled to JavaScript, so slice 1 must compile on both targets. Slices 2 and 3 make the action reachable. Slice 4 changes the warning last, because its first action needs slice 1.
+Why this order: slice 1 holds the rules and the data, and its tests prove them with no UI. The Simulation (try.line.bluebin.app) runs the same C2 code compiled to JavaScript, so slice 1 must compile on both targets. Slices 2 and 3 make the action reachable. Slice 4 changes the warning last, because its first action needs slice 1.
 
 ---
 

@@ -127,8 +127,8 @@ const stops = [
     text: "Any Team Member can raise an Andon on their Work Station with one button. It stops that Work Station and calls its Team Leader.",
   },
   {
-    title: "Bluebin raises some by itself",
-    text: "Bluebin raises an Andon when a Demand is one Piece or more behind its Takt Time, and when a Rework waits one hour of Working Time with nobody to repair it. These Andons show the problem to everybody but do not stop a Work Station.",
+    title: "The app raises some by itself",
+    text: "The app raises an Andon when a Demand is one Piece or more behind its Takt Time, and when a Rework waits one hour of Working Time with nobody to repair it. These Andons show the problem to everybody but do not stop a Work Station.",
   },
   {
     title: "Pull stops the rest",
@@ -147,7 +147,7 @@ const tools = [
   },
   {
     term: "Heijunka",
-    text: "Bluebin computes the order of the Backlog. It mixes the Pieces of all active Demands, each at the pace of its own Takt Time, so one large Demand does not hold back the small ones.",
+    text: "The app computes the order of the Backlog. It mixes the Pieces of all active Demands, each at the pace of its own Takt Time, so one large Demand does not hold back the small ones.",
   },
   {
     term: "Measures",
@@ -179,7 +179,7 @@ const readings = [
   {
     href: "https://thinking-people-system.house/",
     name: "Explorable Thinking People System",
-    text: "The Toyota Production System that Bluebin comes from, drawn as a house with Just-in-Time and Jidoka as its two pillars.",
+    text: "The Toyota Production System that Line comes from, drawn as a house with Just-in-Time and Jidoka as its two pillars.",
   },
   {
     href: "https://thinking-people-system.house/pull-system",
@@ -195,7 +195,7 @@ const readings = [
       <div class="mx-auto flex max-w-[110rem] items-center justify-between gap-4 px-6 py-6">
         <a href="/" class="flex items-center gap-3 rounded-field">
           <BrandMark />
-          <h1 class="text-2xl font-semibold leading-tight">Bluebin</h1>
+          <h1 class="text-2xl font-semibold leading-tight">Line</h1>
         </a>
         <ThemeToggle class="[--btn-rest-fg:var(--color-primary-content)]" />
       </div>
@@ -212,7 +212,7 @@ const readings = [
               A pull system for software teams, built on the Toyota Production System
             </h2>
             <p class="max-w-2xl text-lg text-pretty text-base-content/80">
-              In Bluebin, work moves only when the next step asks for it. The team finishes what it
+              With Line, work moves only when the next step asks for it. The team finishes what it
               started before it starts something new, at the pace its Clients need.
             </p>
             <div class="flex flex-wrap gap-3 pt-2">
@@ -220,7 +220,7 @@ const readings = [
                 {{ simulation ? "Open the Simulation" : "Open your Line" }}
               </a>
               <a :href="simulation ? appUrl : simulationUrl" class="btn btn-outline h-11 px-5">
-                {{ simulation ? "Sign in to Bluebin" : "Try the Simulation" }}
+                {{ simulation ? "Sign in to Line" : "Try the Simulation" }}
               </a>
               <a href="#rules" class="btn btn-ghost h-11 px-5">Read the pull rules</a>
             </div>

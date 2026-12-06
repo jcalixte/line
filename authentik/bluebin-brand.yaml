@@ -3,7 +3,9 @@
 # bluebin-authentication.yaml and bluebin-invitation.yaml.
 #
 # authentik_host is auth.bluebin.app so the session cookie belongs to it: a new
-# user who signs up through an invitation is already signed in to Bluebin.
+# user who signs up through an invitation is already signed in to Line.
+# The outpost serves both proxy providers: line (line.bluebin.app) and the
+# earlier bluebin (bluebin.app). Importing this file sets the list, so keep both.
 # Do not set authentik_host_browser: the outpost then expects that host as the
 # token issuer, but authentik signs the token with the host the outpost calls.
 version: 1
@@ -80,6 +82,7 @@ entries:
       service_connection: !Find [authentik_outposts.dockerserviceconnection, [local, true]]
       providers:
         - !Find [authentik_providers_proxy.proxyprovider, [name, bluebin]]
+        - !Find [authentik_providers_proxy.proxyprovider, [name, line]]
       config:
         authentik_host: https://auth.bluebin.app
         docker_network: coolify

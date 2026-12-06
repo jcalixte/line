@@ -128,7 +128,7 @@ onBeforeUnmount(() => removeEventListener("popstate", onPopState))
             @click.exact.prevent="open(views[0])"
           >
             <BrandMark />
-            <h1 class="text-2xl font-semibold leading-tight">Bluebin</h1>
+            <h1 class="text-2xl font-semibold leading-tight">Line</h1>
           </a>
           <SimulationBar v-if="simulation" @restart="choosingRestart = true" />
           <LinePicker v-else :view="current.path" />
@@ -177,14 +177,14 @@ onBeforeUnmount(() => removeEventListener("popstate", onPopState))
         <span>
           This Line lives in the page of the host, who plays the owner and each Team Member that no
           Guest picks. When the host closes it, the Simulation ends. For a Line your team keeps,
-          <a :href="appUrl" class="link font-medium">sign in to Bluebin</a>.
+          <a :href="appUrl" class="link font-medium">sign in to Line</a>.
         </span>
       </p>
       <p v-else-if="simulation" role="status" class="alert alert-info mb-6">
         <span>
           This Line lives only in this page: nothing is saved, and a reload starts it again. Play as
           any Team Member, or as the owner to change the Design. For a Line your team keeps,
-          <a :href="appUrl" class="link font-medium">sign in to Bluebin</a>.
+          <a :href="appUrl" class="link font-medium">sign in to Line</a>.
         </span>
       </p>
       <p v-else-if="lookOnly" role="status" class="alert alert-info mb-6">
@@ -221,7 +221,7 @@ onBeforeUnmount(() => removeEventListener("popstate", onPopState))
           </button>
           <p class="mt-2 text-sm opacity-80">
             Example {{ labels.demands }}, {{ labels.pieces }}, Team Members and Work Stations, to
-            try Bluebin.
+            try Line.
           </p>
         </div>
         <div class="rounded-box border border-base-300 p-4">

@@ -63,7 +63,7 @@ async function choose(teamMember: string) {
       <div class="card-body gap-4">
         <p class="flex items-center gap-2 text-sm font-medium opacity-80">
           <BrandMark />
-          Bluebin · shared Simulation
+          Line · shared Simulation
         </p>
         <h1 id="guest-heading" class="text-2xl leading-tight font-semibold">{{ heading }}</h1>
 

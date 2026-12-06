@@ -1,4 +1,4 @@
-# Bluebin
+# Line
 
 A pull system for software teams, built on Toyota Production System principles: Takt Time, one-piece flow, Heijunka and Just-In-Time. Teams design their Line and then run their daily work in it. Work moves only when a downstream Work Station signals that it can take more.
 
@@ -237,7 +237,7 @@ _Avoid_: hidden Line, secret Line
 - A **Kanban** targets exactly one **Work Station**
 - A **Demand** is decomposed into one or more **Pieces**; a **Piece** belongs to exactly one **Demand**
 - A **Demand** has exactly one **Demand Code**; no two active **Demands** of a **Line** have the same **Demand Code**, so a delivered **Demand** frees its code
-- Bluebin proposes the initials of the **Demand** label as its **Demand Code**; a **Team Member** can change it at any time, and every **Piece Reference** of that **Demand** changes with it
+- The Line tool proposes the initials of the **Demand** label as its **Demand Code**; a **Team Member** can change it at any time, and every **Piece Reference** of that **Demand** changes with it
 - The **Pieces** of a **Demand** are numbered 1, 2, 3… in the order they enter the **Backlog**; the number never changes, even when the **Heijunka Sequence** or a **Deviation** changes the order
 - A **Sub-Piece** has the **Piece Reference** of its **Piece** and the name of its **Branch**
 - A **Demand** comes from exactly one **Client**; a **Client** can have many **Demands**
@@ -375,8 +375,8 @@ _Avoid_: hidden Line, secret Line
 - "the Demand is one piece" — resolved: a **Demand** is decomposed into **Pieces**, so that **Heijunka** can mix **Pieces** of different **Demands**.
 - **Stagnation Time** between two **Work Stations** — resolved: the wait from "Kanban sent" to "pulled in" is the **Starvation Time** of the **Work Station**, not the **Stagnation Time** of the **Piece**. This stops the same wait being counted twice.
 - "US" as the start of every Piece name (US-3) — resolved: replaced by the **Demand Code** (CHK-3). "US" came from the **Piece** label of the **Line**, the same for every **Piece**, so it told nothing; and the numbers started again for each **Demand**, so US-3 named several **Pieces** at once. The **Piece Reference** now shows the **Demand**, which matters for the **Product Mix**.
-- "a standard size for a User Story" — resolved: no rule. Unlike cars of one model, **Pieces** differ in work content. Bluebin does not size or weight them; the team cuts its **Pieces** and sees the consequences in **Touch Time**, **Takt Gap** and **Andons**.
-- "production lead time" (the TPS term for the time a product spends in production) — resolved: **Line Lead Time**. In Bluebin "production" is where a deployed **Piece** runs, so "production lead time" would read as the time after **Deployment**. It ends at **Deployment**, where the **Line** ends, not at **Release**: a **Piece** held for **Release** waits on the **Client**, not on the **Line**.
+- "a standard size for a User Story" — resolved: no rule. Unlike cars of one model, **Pieces** differ in work content. The Line tool does not size or weight them; the team cuts its **Pieces** and sees the consequences in **Touch Time**, **Takt Gap** and **Andons**.
+- "production lead time" (the TPS term for the time a product spends in production) — resolved: **Line Lead Time**. In the Line tool "production" is where a deployed **Piece** runs, so "production lead time" would read as the time after **Deployment**. It ends at **Deployment**, where the **Line** ends, not at **Release**: a **Piece** held for **Release** waits on the **Client**, not on the **Line**.
 - "more Pieces is better" — resolved: no. The output of the **Line** is judged against its **Takt Time**: on takt or behind takt. Above it is spare capacity, not an improvement.
 - "production" — resolved: two separate events. **Deployment** is when a **Piece** runs in production; **Release** is when the **Client** can use it. A team can deploy behind a flag and release later, for example to release all platforms on one date.
 - "release" for a manual reorder of the **Backlog** — avoid: **Release** is the moment the **Client** can use a **Piece**. A manual reorder is a **Deviation** on the **Heijunka Sequence**.
@@ -403,7 +403,7 @@ _Avoid_: hidden Line, secret Line
 - "team leader" — resolved: **Team Leader** answers **Andons**; it does not assign work, so pull stays intact.
 - "stop the line" — resolved: an **Andon** stops one **Work Station**; pull then stops the rest of the **Line**, upstream and downstream, by itself.
 - "public Line" — resolved: **Shared Line**. No term uses "public".
-- "demo" for the **Simulation** — resolved: no. The **Simulation** is off-the-line practice, as in Training Within Industry: a team learns the work there by doing it, with the real rules, where a mistake costs nothing. Showing Bluebin to a visitor is a side effect.
-- **Public Workspace** — removed (2026-11-08): the **Simulation** shows Bluebin run to anyone, signed in or not, and no **Line** of a signed-in **Account** starts from the demo data any more.
+- "demo" for the **Simulation** — resolved: no. The **Simulation** is off-the-line practice, as in Training Within Industry: a team learns the work there by doing it, with the real rules, where a mistake costs nothing. Showing the Line tool to a visitor is a side effect.
+- **Public Workspace** — removed (2026-11-08): the **Simulation** shows the Line tool run to anyone, signed in or not, and no **Line** of a signed-in **Account** starts from the demo data any more.
 - "client" — resolved: **Client** is who asks for a **Demand**; who signs in is an **Account**.
 - Who makes the **Assignment** — resolved: a **Team Member** takes a **Kanban** (pull); **Rework** goes to its author by default; the team can reassign. No team lead pushes work.

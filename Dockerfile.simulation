@@ -1,4 +1,4 @@
-# try.bluebin.app: Coolify builds this file as its own app, with no
+# try.line.bluebin.app: Coolify builds this file as its own app, with no
 # forward-auth labels.
 
 ARG GLEAM_IMAGE=ghcr.io/gleam-lang/gleam:v1.19.2-erlang-alpine

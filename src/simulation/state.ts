@@ -3,8 +3,8 @@ import { ref } from "vue"
 /** A constant, so the real build drops the Simulation (`vite --mode simulation`). */
 export const simulation = import.meta.env.MODE === "simulation"
 
-export const appUrl = "https://bluebin.app"
-export const simulationUrl = "https://try.bluebin.app/line"
+export const appUrl = "https://line.bluebin.app"
+export const simulationUrl = "https://try.line.bluebin.app/line"
 
 /** The Team Member the visitor plays, or `""` for the owner of the Line. */
 export const actingAs = ref("")
