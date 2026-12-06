@@ -14,7 +14,7 @@ entries:
       designation: authentication
       authentication: none
       layout: sidebar_left
-      background: https://git.apoena.dev/julien/bluebin/raw/branch/main/authentik/bluebin-background.svg
+      background: https://git.apoena.dev/julien/line/raw/branch/main/authentik/bluebin-background.svg
 
   - model: authentik_flows.flowstagebinding
     identifiers:
@@ -68,7 +68,7 @@ entries:
     identifiers:
       slug: bluebin
     attrs:
-      icon: https://git.apoena.dev/julien/bluebin/raw/branch/main/public/favicon.svg
+      icon: https://git.apoena.dev/julien/line/raw/branch/main/public/favicon.svg
 
   # line.bluebin.app. Made in the admin interface first (provider, application,
   # binding to bluebin-users, outpost bluebin); this import only updates them.

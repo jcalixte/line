@@ -19,8 +19,8 @@ entries:
       default: false
       flow_authentication: !Find [authentik_flows.flow, [slug, bluebin-authentication]]
       branding_title: Bluebin
-      branding_logo: https://git.apoena.dev/julien/bluebin/raw/branch/main/public/favicon.svg
-      branding_favicon: https://git.apoena.dev/julien/bluebin/raw/branch/main/public/favicon.svg
+      branding_logo: https://git.apoena.dev/julien/line/raw/branch/main/public/favicon.svg
+      branding_favicon: https://git.apoena.dev/julien/line/raw/branch/main/public/favicon.svg
       branding_custom_css: |
         :host([flowslug]) {
           --bluebin-font: "Inter", ui-sans-serif, system-ui, sans-serif;

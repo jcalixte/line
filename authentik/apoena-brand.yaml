@@ -68,8 +68,8 @@ entries:
     attrs:
       flow_authentication: !KeyOf flow
       branding_title: apoena
-      branding_logo: https://git.apoena.dev/julien/bluebin/raw/branch/main/authentik/apoena-toucan.svg
-      branding_favicon: https://git.apoena.dev/julien/bluebin/raw/branch/main/authentik/apoena-toucan.svg
+      branding_logo: https://git.apoena.dev/julien/line/raw/branch/main/authentik/apoena-toucan.svg
+      branding_favicon: https://git.apoena.dev/julien/line/raw/branch/main/authentik/apoena-toucan.svg
       branding_custom_css: |
         :host([flowslug]) {
           --apoena-font: "Cascadia Mono", "Cascadia Code", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
