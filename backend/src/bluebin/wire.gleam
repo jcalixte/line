@@ -133,6 +133,10 @@ pub type StationMeasures {
     andons: Int,
     pulls: Int,
     deviations: Int,
+    /// Reworks raised inside the period against a defect this Work Station made.
+    defects_made: Int,
+    /// Reworks this Work Station raised inside the period, on a defect made upstream.
+    defects_found: Int,
   )
 }
 

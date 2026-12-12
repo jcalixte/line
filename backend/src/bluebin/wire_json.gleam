@@ -113,6 +113,8 @@ pub fn station_measures(value: wire.StationMeasures) -> json.Json {
     #("andons", json.int(value.andons)),
     #("pulls", json.int(value.pulls)),
     #("deviations", json.int(value.deviations)),
+    #("defectsMade", json.int(value.defects_made)),
+    #("defectsFound", json.int(value.defects_found)),
   ])
 }
 

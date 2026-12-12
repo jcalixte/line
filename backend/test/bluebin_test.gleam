@@ -1597,6 +1597,8 @@ pub fn capacity_is_the_average_touch_time_shared_by_the_team_members_test() {
       andons: 0,
       pulls: 2,
       deviations: 0,
+      defects_made: 0,
+      defects_found: 0,
     )
   // 3 hours a Piece on average, shared by 2 Team Members.
   assert andon.capacity_hours(station, 2) == Ok(1.5)

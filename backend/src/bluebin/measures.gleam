@@ -420,6 +420,8 @@ pub type StationMeasure {
     andons: Int,
     pulls: Int,
     deviations: Int,
+    defects_made: Int,
+    defects_found: Int,
   )
 }
 
@@ -492,6 +494,12 @@ pub fn load(
     [sqlight.int(period.start), sqlight.int(period.end)],
     deviation_decoder(),
   ))
+  use defects <- result.try(query(
+    connection,
+    defects_sql,
+    [sqlight.int(period.start), sqlight.int(period.end)],
+    defect_decoder(),
+  ))
 
   let context =
     Context(
@@ -517,6 +525,7 @@ pub fn load(
       events,
       stops,
       deviations,
+      defects,
     ),
     deviations:,
     andon:,
@@ -781,7 +790,12 @@ fn station_measures(
   events: List(Event),
   stops: List(#(String, Interval)),
   deviations: List(wire.RecordedDeviation),
+  defects: List(#(String, Option(String))),
 ) -> List(StationMeasure) {
+  let made_by_station = group(defects, fn(defect) { defect.0 })
+  let found_by_station =
+    list.filter_map(defects, fn(defect) { option.to_result(defect.1, Nil) })
+    |> group(fn(station) { station })
   let passes_by_station = group(passes, fn(pass) { pass.station })
   let stops_by_station =
     group(stops, fn(stop) { stop.0 })
@@ -828,6 +842,8 @@ fn station_measures(
       andons: list.count(station_stops, fn(stop) { in_period(context, stop.0) }),
       pulls: list.length(lookup(pulls_by_station, id)),
       deviations: list.length(lookup(deviations_by_station, id)),
+      defects_made: list.length(lookup(made_by_station, id)),
+      defects_found: list.length(lookup(found_by_station, id)),
     )
   })
 }
@@ -1007,6 +1023,20 @@ fn piece_decoder() -> decode.Decoder(PieceRow) {
   decode.success(PieceRow(id:, parent:, demand:, entered:, released:))
 }
 
+/// Each Rework opened in the period: the Work Station that made the defect, and the one that found it.
+const defects_sql =
+  "
+select station_id, raised_by from rework
+ where cast(strftime('%s', opened_at) as integer) >= ?1
+   and cast(strftime('%s', opened_at) as integer) < ?2
+"
+
+fn defect_decoder() -> decode.Decoder(#(String, Option(String))) {
+  use made_by <- decode.field(0, decode.string)
+  use found_by <- decode.field(1, decode.optional(decode.string))
+  decode.success(#(made_by, found_by))
+}
+
 fn timed_decoder() -> decode.Decoder(#(String, Interval)) {
   use id <- decode.field(0, decode.string)
   use start <- decode.field(1, decode.int)
@@ -1105,6 +1135,8 @@ pub fn to_json(measures: Measures) -> json.Json {
         andons: station.andons,
         pulls: station.pulls,
         deviations: station.deviations,
+        defects_made: station.defects_made,
+        defects_found: station.defects_found,
       )
     }),
     andon_time: Some(duration(

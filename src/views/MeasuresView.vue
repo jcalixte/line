@@ -183,6 +183,9 @@ function atLabel(at: string) {
 
 const andons = (list: StationMeasures[]) => list.reduce((total, one) => total + one.andons, 0)
 
+/** Every Rework names the Work Station that made its defect, so this counts each one once. */
+const defects = (list: StationMeasures[]) => list.reduce((total, one) => total + one.defectsMade, 0)
+
 const headline = computed(() => {
   if (!measures.value) return null
   const { before, after } = measures.value
@@ -227,6 +230,10 @@ const summary = computed(() => {
       label: `${row.label} (average per Piece)`,
       ...compare(pick(row.a), pick(row.b), "hours", row.better),
     })),
+    {
+      label: "Defects found (Reworks raised)",
+      ...compare(defects(a.stations), defects(b.stations), "count", "lower"),
+    },
     {
       label: "Andons raised",
       ...compare(andons(a.stations), andons(b.stations), "count", "lower"),
@@ -327,6 +334,14 @@ const stationColumns: Column<StationMeasures>[] = [
   },
   duration("Starvation Time", (one) => one.starvationTime, "lower"),
   duration("Andon Time", (one) => one.andonTime, "lower"),
+  {
+    label: "Defects made",
+    cell: (x, y) => compare(x?.defectsMade ?? null, y?.defectsMade ?? null, "count", "lower"),
+  },
+  {
+    label: "Defects found",
+    cell: (x, y) => compare(x?.defectsFound ?? null, y?.defectsFound ?? null, "count", null),
+  },
   {
     label: "Andons raised",
     cell: (x, y) => compare(x?.andons ?? null, y?.andons ?? null, "count", "lower"),

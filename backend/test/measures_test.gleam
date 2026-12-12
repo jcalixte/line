@@ -358,6 +358,25 @@ pub fn a_deviation_and_a_spent_kanban_reach_the_measures_test() {
   assert deviation.reason == "Client demo"
 }
 
+pub fn a_rework_counts_for_who_made_and_who_found_the_defect_test() {
+  use connection <- seeded()
+  let station = fn(id) {
+    let assert Ok(found) =
+      list.find(last_weeks(connection).stations, fn(s) { s.id == id })
+    found
+  }
+  let web = station("ws-web")
+  let analysis = station("ws-analysis")
+  exec(
+    connection,
+    "insert into rework (id, piece_id, station_id, description, raised_by)
+     values ('rw-made-here', 'p-checkout-7', 'ws-web', 'Total off', 'ws-analysis')",
+  )
+  assert station("ws-web").defects_made == web.defects_made + 1
+  assert station("ws-web").defects_found == web.defects_found
+  assert station("ws-analysis").defects_found == analysis.defects_found + 1
+}
+
 pub fn a_period_must_be_two_days_in_order_test() {
   use connection <- seeded()
   assert measures.load(connection, "2026-11-05", "2026-11-01")

@@ -99,6 +99,10 @@ export type StationMeasures = {
   andons: number
   pulls: number
   deviations: number
+  /** Reworks raised inside the period against a defect this Work Station made. */
+  defectsMade: number
+  /** Reworks this Work Station raised inside the period, on a defect made upstream. */
+  defectsFound: number
 }
 
 export type RecordedDeviation = {
