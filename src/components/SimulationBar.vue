@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { lineFetch } from "../api"
 import AppModal from "./AppModal.vue"
 import {
@@ -13,7 +13,15 @@ import {
   teamMembers as seated,
 } from "../simulation/share"
 import { seatOf } from "../simulation/seats"
-import { actingAs, guest, onSimulatedChange } from "../simulation/state"
+import { findDefect, playRound, type Round } from "../simulation/autoplay"
+import {
+  actingAs,
+  flowed,
+  guest,
+  onSimulatedChange,
+  quietCall,
+  restarts,
+} from "../simulation/state"
 import type { TeamMember } from "../types"
 
 defineEmits<{ restart: [] }>()
@@ -93,6 +101,51 @@ async function endForAll() {
   await endSharing()
 }
 
+const round = ref(0)
+const told = ref<string | null>(null)
+watch(restarts, () => {
+  round.value = 0
+  told.value = null
+})
+
+const said: [keyof Round, string][] = [
+  ["deployed", "deployed"],
+  ["finished", "finished"],
+  ["repaired", "repaired"],
+  ["pulled", "pulled"],
+  ["joined", "joined a Rework"],
+]
+
+function tell(done: Round) {
+  const parts = said.filter(([key]) => done[key] > 0).map(([key, verb]) => `${done[key]} ${verb}`)
+  return parts.length
+    ? `Round ${round.value}: ${parts.join(", ")}`
+    : `Round ${round.value}: nothing moved, no Kanban and no Piece in hand`
+}
+
+async function workRound() {
+  try {
+    const done = playRound(quietCall, (teamMember) => !(teamMember in seats.value))
+    round.value++
+    told.value = tell(done)
+    await flowed()
+  } catch (cause) {
+    told.value = cause instanceof Error ? cause.message : String(cause)
+  }
+}
+
+async function raiseDefect() {
+  try {
+    const defect = findDefect(quietCall)
+    told.value = defect
+      ? `${defect.foundBy} found a defect in ${defect.piece}: Rework for ${defect.madeBy}`
+      : "No Piece in hand to find a defect in: work a round first"
+    if (defect) await flowed()
+  } catch (cause) {
+    told.value = cause instanceof Error ? cause.message : String(cause)
+  }
+}
+
 const changeError = ref<string | null>(null)
 
 async function pickAgain() {
@@ -121,6 +174,25 @@ async function pickAgain() {
       <span v-if="changeError" role="alert" class="text-sm">{{ changeError }}</span>
     </template>
     <template v-else>
+      <div class="flex items-center gap-1" role="group" aria-label="Simulate">
+        <button
+          type="button"
+          class="btn btn-sm"
+          title="Each Team Member no Guest plays does their Next Thing once, then the end of the Line deploys"
+          @click="workRound"
+        >
+          Work a round
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost [--btn-rest-fg:var(--color-primary-content)]"
+          title="A Work Station finds a defect in a Piece in its hands: a Rework for the Work Station that made it"
+          @click="raiseDefect"
+        >
+          Find a defect
+        </button>
+      </div>
+      <span role="status" class="text-sm tabular-nums">{{ told }}</span>
       <label class="flex items-center gap-2 text-sm">
         <span>Play as</span>
         <select

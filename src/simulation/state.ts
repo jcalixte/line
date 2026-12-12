@@ -1,4 +1,4 @@
-import { ref } from "vue"
+import { nextTick, ref } from "vue"
 
 /** A constant, so the real build drops the Simulation (`vite --mode simulation`). */
 export const simulation = import.meta.env.MODE === "simulation"
@@ -96,9 +96,42 @@ export function plugEngine(found: Engine) {
   demoTeamSizes.value = found.teamSizes
 }
 
+/** Counts the restarts, so what tells of the last round can clear. */
+export const restarts = ref(0)
+
 export function restartSimulation(teamSize: number | null) {
   if (!engine) throw new Error("The Simulation is not ready.")
   engine.start(teamSize)
   actingAs.value = ""
+  restarts.value++
   changed()
+}
+
+/** Calls as the owner without telling the views: several calls end with one `flowed()`. */
+export function quietCall(method: string, path: string, body?: unknown): [number, string] {
+  if (!engine) throw new Error("The Simulation is not ready.")
+  return engine.call(method, path, body === undefined ? "" : JSON.stringify(body), "")
+}
+
+const settlers = new Set<() => Promise<unknown>>()
+
+/** A view that moves Pieces reloads with this, so the flow animates from its old state to its new. */
+export function onFlowSettle(reload: () => Promise<unknown>): () => void {
+  settlers.add(reload)
+  return () => settlers.delete(reload)
+}
+
+/**
+ * Tells the views of a change, and lets each Piece glide from where it was to where it is now
+ * (a same-document View Transition), when a view that shows Pieces is open and motion is welcome.
+ */
+export async function flowed() {
+  const update = async () => {
+    changed()
+    await Promise.all([...settlers].map((reload) => reload()))
+    await nextTick()
+  }
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+  if (settlers.size === 0 || still || !document.startViewTransition) return update()
+  await document.startViewTransition(update).updateCallbackDone
 }
