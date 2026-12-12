@@ -210,40 +210,55 @@ onBeforeUnmount(() => removeEventListener("popstate", onPopState))
 
     <AppModal v-if="choosingRestart" @close="choosingRestart = false">
       <h3 class="text-lg font-semibold">Restart the Simulation</h3>
-      <p class="py-2 text-sm opacity-80">
-        Every change made in the Simulation is lost, and you play the owner again. Pick what to
-        start from.
+      <p class="mt-1 text-sm opacity-80">
+        Every change made in the Simulation is lost, and you play the owner again.
       </p>
-      <div class="grid gap-3">
-        <div class="rounded-box border border-base-300 p-4">
-          <p class="font-medium">Load the demo data</p>
+      <div class="mt-5 grid gap-3">
+        <section aria-labelledby="restart-demo" class="rounded-box border border-primary/50 p-4">
+          <h4 id="restart-demo" class="font-semibold">Load the demo data</h4>
           <p class="mt-1 text-sm opacity-80">
             Example {{ labels.demands }}, {{ labels.pieces }}, Team Members and Work Stations, to
-            try Line. Pick one Team Member per player: each Guest plays one of them.
+            try Line.
           </p>
-          <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Team Members">
+          <p id="restart-team-size" class="mt-4 text-sm font-medium">
+            How many Team Members? One per player: each Guest plays one of them.
+          </p>
+          <div
+            class="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-8"
+            role="group"
+            aria-labelledby="restart-team-size"
+          >
             <button
               v-for="size in demoTeamSizes"
               :key="size"
               type="button"
-              class="btn btn-primary btn-sm"
+              class="btn btn-primary btn-outline h-12 w-full px-0 text-lg tabular-nums"
+              :aria-label="`${size} Team Members`"
               @click="restart(size)"
             >
-              {{ size }} Team Members
+              {{ size }}
             </button>
           </div>
-        </div>
-        <div class="rounded-box border border-base-300 p-4">
-          <button type="button" class="btn btn-sm" @click="restart(null)">Start empty</button>
-          <p class="mt-2 text-sm opacity-80">
-            Removes every {{ labels.demand }}, {{ labels.piece }}, Team Member and Work Station.
-            Keeps the Working Calendar and the labels. Leaves one Work Station and one Team Member
-            to rename in Design.
-          </p>
-        </div>
+        </section>
+        <section
+          aria-labelledby="restart-empty"
+          class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 rounded-box border border-base-300 p-4"
+        >
+          <div class="min-w-0 flex-1 basis-60">
+            <h4 id="restart-empty" class="font-semibold">An empty Line</h4>
+            <p class="mt-1 text-sm opacity-80">
+              Every {{ labels.demand }}, {{ labels.piece }}, Team Member and Work Station goes,
+              except one Work Station and one Team Member to rename in Design. The Working Calendar
+              and the labels stay.
+            </p>
+          </div>
+          <button type="button" class="btn btn-outline" @click="restart(null)">Start empty</button>
+        </section>
       </div>
       <div class="modal-action">
-        <button type="button" class="btn btn-ghost" @click="choosingRestart = false">Cancel</button>
+        <button type="button" class="btn btn-ghost" autofocus @click="choosingRestart = false">
+          Cancel
+        </button>
       </div>
     </AppModal>
 
