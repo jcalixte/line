@@ -119,7 +119,7 @@ const bottleneck = computed(() => {
         }
       : null
   if (!slow && !found.fullInFront) return null
-  return { slow, fullInFront: found.fullInFront }
+  return { slow, fullInFront: found.fullInFront, isBottleneck: found.slowest || found.fullInFront }
 })
 
 function raisedAt(at: string) {
@@ -192,9 +192,16 @@ const reworkHours = computed(() => Math.round(props.station.reworkHours * 10) / 
         </button>
       </header>
 
-      <section v-if="bottleneck" aria-label="Bottleneck" class="text-xs">
+      <section
+        v-if="bottleneck"
+        :aria-label="bottleneck.isBottleneck ? 'Bottleneck' : 'Over Takt Time'"
+        class="text-xs"
+      >
         <p class="flex items-baseline justify-between gap-2">
-          <span class="text-sm font-semibold text-warning-ink">Bottleneck</span>
+          <span v-if="bottleneck.isBottleneck" class="text-sm font-semibold text-warning-ink">
+            Bottleneck
+          </span>
+          <span v-else class="text-sm font-semibold opacity-80">Over Takt Time</span>
           <span
             v-if="bottleneck.slow?.times"
             class="font-medium tabular-nums opacity-70"

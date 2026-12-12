@@ -104,6 +104,10 @@ _Avoid_: velocity, cycle time
 The number of Pieces that a Demand is ahead of (+) or behind (−) its Takt Time at a given moment.
 _Avoid_: delay, slippage, burn-down, variance
 
+**Bottleneck**:
+The Work Station that limits the pace of the Line: the slowest of the Work Stations whose Touch Time per Piece is over the Takt Time of the Line, or one whose Blue Bins in front are full. Other Work Stations over the Takt Time show as Over Takt Time.
+_Avoid_: constraint, slow station
+
 **Forecast**:
 The day the last Piece of a Demand will reach Deployment at its current pace: the Pieces it has left, at the rate of Pieces it has deployed per working day since it started.
 _Avoid_: ETA, estimate, projection
@@ -246,6 +250,7 @@ _Avoid_: hidden Line, secret Line
 - The **Takt Time** of the **Line** combines all active **Demands**: 1 ÷ (sum of 1 ÷ **Takt Time** of each active **Demand**); it changes when a **Demand** enters or ends
 - A **Demand** ends at the **Release** of its last **Piece**; until then it counts in the **Takt Time** of the **Line**, even when all its **Pieces** are deployed
 - A **Work Station** compares its **Touch Time** per **Piece** with the **Takt Time** of the **Line**, not of one **Demand**
+- Several **Work Stations** can be over the **Takt Time**; only the slowest of them is the **Bottleneck**
 - A **Piece** has no size; the team decides how big each **Piece** is. **Takt Time** counts **Pieces**, so a **Piece** much bigger than the others shows as a slow **Touch Time** against the **Takt Time** and a falling **Takt Gap**
 - A **Piece** waits in the **Backlog**, then flows alone through the **Line** (one-piece flow)
 - A **Piece** leaves the **Line** at its **Deployment**; its **Release** comes at the same time or later, and is not the work of a **Work Station**
