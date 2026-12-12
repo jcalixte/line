@@ -12,7 +12,13 @@ export type Round = {
   joined: number
   /** Team Members who kept at their Piece or Rework: their Work Station did not finish it this round. */
   working: number
+  /** Team Members whose next thing is at a Work Station an Andon stops: they wait for its close. */
+  stopped: number
+  /** The Work Stations where a Team Member kept at their work: a stuck one may raise an Andon. */
+  stuckAt: string[]
 }
+
+type Counted = Exclude<keyof Round, "stuckAt">
 
 export type Defect = { piece: string; foundBy: string; madeBy: string; description: string }
 
@@ -36,19 +42,21 @@ export type Temperament = {
   kind: "steady" | "ordinary" | "troublesome"
   finishes: number
   defects: number
+  /** The chance, each round one of its Team Members is stuck, that they raise an Andon. */
+  andons: number
 }
 
 const kinds: Temperament[] = [
-  { kind: "troublesome", finishes: 0.4, defects: 3 },
-  { kind: "steady", finishes: 0.95, defects: 0.2 },
-  { kind: "ordinary", finishes: 0.75, defects: 1 },
+  { kind: "troublesome", finishes: 0.4, defects: 3, andons: 0.15 },
+  { kind: "steady", finishes: 0.95, defects: 0.2, andons: 0.02 },
+  { kind: "ordinary", finishes: 0.75, defects: 1, andons: 0.05 },
 ]
 
 /** By Work Station id; a Work Station added in Design gets one when the bots first meet it. */
 export type Temperaments = Map<string, Temperament>
 
 /** Every Work Station behaves the same: it finishes in one round and makes ordinary defects. */
-const even: Temperament = { kind: "ordinary", finishes: 1, defects: 1 }
+const even: Temperament = { kind: "ordinary", finishes: 1, defects: 1, andons: 0 }
 
 /**
  * Gives a temperament to each Work Station that has none, dealt in turn from a shuffled deck, so a
@@ -88,7 +96,17 @@ function act(
   teamMember: string,
   next: NextThing,
   finishes: (station: string) => boolean,
-): keyof Round | null {
+  stopped: Set<string>,
+): Counted | null {
+  const at =
+    next.kind === "continue"
+      ? next.assignment.station
+      : next.kind === "take_rework" ||
+          next.kind === "take_kanban" ||
+          next.kind === "help_the_rework"
+        ? next.station
+        : null
+  if (at !== null && stopped.has(at)) return "stopped"
   switch (next.kind) {
     case "continue":
       if (!finishes(next.assignment.station)) return "working"
@@ -123,9 +141,21 @@ export function playRound(
   temperaments?: Temperaments,
   random: () => number = Math.random,
 ): Round {
-  const round: Round = { deployed: 0, pulled: 0, finished: 0, repaired: 0, joined: 0, working: 0 }
+  const round: Round = {
+    deployed: 0,
+    pulled: 0,
+    finished: 0,
+    repaired: 0,
+    joined: 0,
+    working: 0,
+    stopped: 0,
+    stuckAt: [],
+  }
   const line = read<Line>(call, "/api/line")
   if (temperaments) temper(temperaments, line.stations, random)
+  const stopped = new Set(
+    line.andons.filter((andon) => andon.kind === "stop").map((andon) => andon.station),
+  )
   const finishes = (station: string) => random() < temperamentOf(temperaments, station).finishes
   for (const station of line.stations) {
     const waiting = [
@@ -146,8 +176,10 @@ export function playRound(
 
   for (const one of teamMembers) {
     const view = read<TeamMemberView>(call, `/api/team-members/${encodeURIComponent(one.id)}/next`)
-    const done = act(call, one.id, view.next, finishes)
+    const done = act(call, one.id, view.next, finishes, stopped)
     if (done) round[done]++
+    if (done === "working" && view.next.kind === "continue")
+      round.stuckAt.push(view.next.assignment.station)
   }
   return round
 }
@@ -243,11 +275,63 @@ export function botRound(
   plays: (teamMember: string) => boolean,
   temperaments: Temperaments,
   random: () => number = Math.random,
-): { round: Round; defect: Defect | null } {
+): { round: Round; defect: Defect | null; andons: Andons } {
   const round = playRound(call, plays, temperaments, random)
   const held = (teamMember: string | null) => teamMember !== null && plays(teamMember)
   const odds = (madeBy: string) =>
     Math.min(1, defectChance * temperamentOf(temperaments, madeBy).defects)
   const defect = findDefect(call, random, held, temperaments, odds)
-  return { round, defect }
+  const andons = pullTheCord(call, plays, temperaments, round.stuckAt, random)
+  return { round, defect, andons }
+}
+
+export type Andons = {
+  raised: { station: string; teamLeader: string | null; waits: boolean }[]
+  closed: string[]
+}
+
+/** A bot Team Leader closes an Andon after about this many rounds: the time to solve the problem. */
+const andonRounds = 3
+
+/**
+ * The bots close the Andons they lead, each round with a chance of one in `andonRounds`; then a
+ * stuck bot may stop its Work Station. An Andon a player leads `waits` for that player to close it.
+ */
+function pullTheCord(
+  call: Call,
+  plays: (teamMember: string) => boolean,
+  temperaments: Temperaments,
+  stuckAt: string[],
+  random: () => number,
+): Andons {
+  const andons: Andons = { raised: [], closed: [] }
+  const line = read<Line>(call, "/api/line")
+  for (const andon of line.andons) {
+    if (andon.kind !== "stop" || !andon.teamLeaderId || !plays(andon.teamLeaderId)) continue
+    if (random() >= 1 / andonRounds) continue
+    if (post(call, "/api/andon/close", { station: andon.station, teamMember: andon.teamLeaderId }))
+      andons.closed.push(andon.stationName)
+  }
+  const stopped = new Set(
+    line.andons.filter((andon) => andon.kind === "stop").map((andon) => andon.station),
+  )
+  for (const id of new Set(stuckAt)) {
+    const station = line.stations.find((one) => one.id === id)
+    if (!station?.teamLeader || stopped.has(id)) continue
+    if (random() >= temperamentOf(temperaments, id).andons) continue
+    const raiser = station.teamMembers.find((one) => plays(one.id))
+    if (!raiser) continue
+    if (post(call, "/api/andon", { station: id, teamMember: raiser.id })) {
+      const leader = read<Line>(call, "/api/line").andons.find(
+        (andon) => andon.kind === "stop" && andon.station === id,
+      )
+      const leaderId = leader?.kind === "stop" ? leader.teamLeaderId : null
+      andons.raised.push({
+        station: station.name,
+        teamLeader: station.teamLeader,
+        waits: leaderId !== null && !plays(leaderId),
+      })
+    }
+  }
+  return andons
 }

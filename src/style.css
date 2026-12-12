@@ -96,6 +96,25 @@
   animation-timing-function: var(--ease-out);
 }
 
+/* The work of a round fills the Simulate button from the left, at a steady pace: a progress bar. */
+.round-progress {
+  position: absolute;
+  inset: 0;
+  /* Away from the label colour, so the label reads better over the fill, never worse. */
+  background: light-dark(rgb(0 0 0 / 0.3), rgb(255 255 255 / 0.3));
+  transform-origin: left;
+  animation: round-progress linear both;
+}
+
+@keyframes round-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* A new Rework, found downstream, lands on the Work Station that made the defect. */
 .arrive-enter-active {
   transition:

@@ -136,3 +136,36 @@ test("a troublesome Work Station makes more defects than a steady one, and works
   assert.ok(rate("troublesome") > rate("steady") * 3, JSON.stringify([...made]))
   assert.ok(working > 0)
 })
+
+test("a stuck bot raises an Andon; a bot Team Leader closes it, a player's waits for them", () => {
+  gleam.start(gleam.full_team())
+  const stuck: Temperaments = new Map(
+    line().stations.map((one) => [
+      one.id,
+      { kind: "troublesome", finishes: 0, defects: 0, andons: 1 } as const,
+    ]),
+  )
+  const random = seeded(7)
+  let raised = 0
+  let closed = 0
+  for (let i = 0; i < 12; i++) {
+    const { andons } = botRound(call, () => true, stuck, random)
+    raised += andons.raised.length
+    closed += andons.closed.length
+    assert.ok(andons.raised.every((one) => !one.waits))
+  }
+  assert.ok(raised > 0 && closed > 0, `raised ${raised}, closed ${closed}`)
+
+  gleam.start(gleam.full_team())
+  const leaders = new Set(line().stations.map((one) => one.teamLeader))
+  const ids = JSON.parse(call("GET", "/api/team-members")[1]) as { id: string; name: string }[]
+  const leaderIds = new Set(ids.filter((one) => leaders.has(one.name)).map((one) => one.id))
+  const plays = (teamMember: string) => !leaderIds.has(teamMember)
+  let waits = 0
+  for (let i = 0; i < 12; i++) {
+    const { andons } = botRound(call, plays, stuck, random)
+    assert.equal(andons.closed.length, 0)
+    waits += andons.raised.filter((one) => one.waits).length
+  }
+  assert.ok(waits > 0)
+})

@@ -117,58 +117,70 @@ onBeforeUnmount(() => removeEventListener("popstate", onPopState))
   />
   <div v-else-if="!checked || landing" class="min-h-screen bg-base-200" />
   <div v-else class="min-h-screen bg-base-200">
-    <header class="bg-primary text-primary-content">
-      <div
-        class="mx-auto flex max-w-[110rem] flex-wrap items-center justify-between gap-4 px-6 py-6"
-      >
-        <div class="flex items-center gap-3">
-          <a
-            :href="pageUrl(views[0].path)"
-            class="flex items-center gap-3 rounded-field"
-            @click.exact.prevent="open(views[0])"
-          >
-            <BrandMark />
-            <h1 class="text-2xl font-semibold leading-tight">Line</h1>
-          </a>
-          <SimulationBar v-if="simulation" @restart="choosingRestart = true" />
-          <LinePicker v-else :view="current.path" />
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <nav class="tabs tabs-box">
+    <header>
+      <div class="bg-primary text-primary-content">
+        <div
+          class="mx-auto flex max-w-[110rem] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-6"
+        >
+          <div class="flex min-w-0 items-center gap-3">
             <a
-              v-for="view in shownViews"
-              :key="view.id"
-              :href="pageUrl(view.path)"
-              class="tab"
-              :class="
-                current.id === view.id
-                  ? 'tab-active font-medium text-base-content'
-                  : 'text-base-content/70'
-              "
-              :aria-current="current.id === view.id ? 'page' : undefined"
-              @click.exact.prevent="open(view)"
+              :href="pageUrl(views[0].path)"
+              class="flex items-center gap-3 rounded-field"
+              @click.exact.prevent="open(views[0])"
             >
-              {{ view.id === "demands" ? labels.demands : view.label }}
+              <BrandMark />
+              <h1 class="text-2xl font-semibold leading-tight">Line</h1>
             </a>
-          </nav>
-          <a
-            href="/about"
-            class="btn btn-sm btn-ghost [--btn-rest-fg:var(--color-primary-content)]"
-            title="What a pull system and a Kanban are"
-          >
-            About
-          </a>
-          <button
-            v-if="isAdmin"
-            type="button"
-            class="btn btn-sm btn-ghost [--btn-rest-fg:var(--color-primary-content)]"
-            title="Make a sign-up link for one person"
-            @click="inviting = true"
-          >
-            Invite…
-          </button>
-          <ThemeToggle class="[--btn-rest-fg:var(--color-primary-content)]" />
+            <span
+              v-if="simulation"
+              class="rounded-field border border-current/40 px-2 py-0.5 font-mono text-sm uppercase tracking-widest"
+              >Simulation</span
+            >
+            <LinePicker v-else :view="current.path" />
+          </div>
+          <div class="flex min-w-0 max-w-full items-center gap-2">
+            <nav class="tabs tabs-box min-w-0 flex-nowrap overflow-x-auto" aria-label="Views">
+              <a
+                v-for="view in shownViews"
+                :key="view.id"
+                :href="pageUrl(view.path)"
+                class="tab whitespace-nowrap"
+                :class="
+                  current.id === view.id
+                    ? 'tab-active font-medium text-base-content'
+                    : 'text-base-content/70'
+                "
+                :aria-current="current.id === view.id ? 'page' : undefined"
+                @click.exact.prevent="open(view)"
+              >
+                {{ view.id === "demands" ? labels.demands : view.label }}
+              </a>
+            </nav>
+            <a
+              href="/about"
+              class="btn btn-sm btn-ghost [--btn-rest-fg:var(--color-primary-content)]"
+              title="What a pull system and a Kanban are"
+            >
+              About
+            </a>
+            <button
+              v-if="isAdmin"
+              type="button"
+              class="btn btn-sm btn-ghost [--btn-rest-fg:var(--color-primary-content)]"
+              title="Make a sign-up link for one person"
+              @click="inviting = true"
+            >
+              Invite…
+            </button>
+            <ThemeToggle class="[--btn-rest-fg:var(--color-primary-content)]" />
+          </div>
         </div>
+      </div>
+      <div v-if="simulation" class="border-b border-base-300 bg-base-100">
+        <SimulationBar
+          class="mx-auto max-w-[110rem] px-4 py-3 sm:px-6"
+          @restart="choosingRestart = true"
+        />
       </div>
     </header>
 
