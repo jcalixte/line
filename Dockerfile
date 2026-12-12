@@ -11,13 +11,20 @@ COPY backend/ backend/
 COPY sim/ sim/
 RUN cd sim && gleam build
 
-FROM node:22-alpine AS web
+FROM node:22-alpine AS web-src
 WORKDIR /app
 COPY package.json pnpm-lock.yaml* ./
 RUN corepack enable && pnpm install --frozen-lockfile
 COPY . .
 COPY --from=sim /build/sim/build/dev/javascript ./sim/build/dev/javascript
-RUN pnpm build
+
+# Type check and bundle run in parallel; the final stage copies /typechecked
+# so BuildKit cannot skip this stage.
+FROM web-src AS web-typecheck
+RUN pnpm exec vue-tsc -b && touch /typechecked
+
+FROM web-src AS web
+RUN pnpm exec vite build
 
 FROM ${GLEAM_IMAGE} AS api-deps
 # sqlight builds the esqlite NIF from C, so the build stage needs a toolchain.
@@ -57,6 +64,7 @@ RUN apk upgrade --no-cache && apk add --no-cache sqlite-libs ca-certificates
 WORKDIR /app
 COPY --from=api-test /tested /tmp/tested
 COPY --from=api /build/build/erlang-shipment ./
+COPY --from=web-typecheck /typechecked /tmp/typechecked
 COPY --from=web /app/dist ./static
 # The SQLite file lives here: Coolify mounts the persistent volume on it.
 RUN mkdir -p /app/data
