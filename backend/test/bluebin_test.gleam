@@ -3,6 +3,7 @@ import bluebin/assignment
 import bluebin/calendar
 import bluebin/db
 import bluebin/demand.{type Demand, Demand}
+import bluebin/demo
 import bluebin/design
 import bluebin/flow
 import bluebin/heijunka
@@ -140,7 +141,7 @@ pub fn the_demo_reset_puts_back_the_seed_test() {
   let assert Ok(_) = line.rename_step(connection, 2, "Design")
   exec(connection, "delete from kanban; delete from deviation;")
   assert fingerprint(connection) != seeded
-  let assert Ok(Nil) = db.reset(connection)
+  let assert Ok(Nil) = db.reset(connection, demo.full_team)
   assert fingerprint(connection) == seeded
   assert kanbans_over_empty_blue_bins(connection) == 0
 }

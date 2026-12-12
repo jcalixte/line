@@ -2,6 +2,7 @@ import bluebin/calendar.{Calendar, Holiday}
 import bluebin/db
 import bluebin/demand.{type Demand, Demand, Forecast}
 import bluebin/demand_code
+import bluebin/demo
 import bluebin/design
 import bluebin/flow
 import bluebin/heijunka
@@ -554,7 +555,7 @@ pub fn an_empty_start_keeps_one_work_station_and_the_calendar_test() {
 pub fn the_demo_reset_follows_an_empty_start_test() {
   use connection <- with_seeded_database()
   let assert Ok(Nil) = db.reset_empty(connection)
-  let assert Ok(Nil) = db.reset(connection)
+  let assert Ok(Nil) = db.reset(connection, demo.full_team)
   assert count(connection, "select count(*) from demand") == 3
   assert count(connection, "select count(*) from work_station") == 9
   assert count(connection, "select count(*) from team_member") == 10

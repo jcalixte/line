@@ -1,4 +1,5 @@
 import bluebin/db
+import bluebin/demo
 import bluebin/design.{
   type Design, type Station, type Step, Design, Invalid, Station, Step,
 }
@@ -515,7 +516,7 @@ pub fn the_demo_reset_puts_back_the_labels_test() {
   let before = current(connection)
   let labels = design.Labels("Epic", "Epics", "Story", "Stories")
   let assert Ok(_) = design.save(connection, Design(..before, labels:))
-  let assert Ok(Nil) = db.reset(connection)
+  let assert Ok(Nil) = db.reset(connection, demo.full_team)
   assert design.load_labels(connection) == Ok(before.labels)
 }
 
