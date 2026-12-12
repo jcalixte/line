@@ -96,7 +96,7 @@ const helpOffers = computed<HelpOffer[]>(() => {
         blocked: !item.assignee
           ? `Nobody of ${madeBy.name} repairs it yet: help once someone takes it.`
           : !who
-            ? "Pick who takes the Piece in “Taken by”: that Team Member helps."
+            ? 'Pick who takes the Piece in "Taken by": that Team Member helps.'
             : item.canHelp.some((one) => one.id === who) && canActAs(who)
               ? null
               : "This Team Member cannot help it now: they repair it, or already help another Piece.",
