@@ -3,6 +3,9 @@ import { nextTick, ref } from "vue"
 /** A constant, so the real build drops the Simulation (`vite --mode simulation`). */
 export const simulation = import.meta.env.MODE === "simulation"
 
+/** Work takes time: a round, or a Piece Transformed or Repaired by hand, lands after this. */
+export const workMs = 1600
+
 export const appUrl = "https://line.bluebin.app"
 export const simulationUrl = "https://try.line.bluebin.app/line"
 

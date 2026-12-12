@@ -29,6 +29,7 @@ import {
   onSimulatedChange,
   quietCall,
   restarts,
+  workMs,
 } from "../simulation/state"
 import type { TeamMember } from "../types"
 
@@ -171,8 +172,6 @@ async function raiseDefect() {
   }
 }
 
-/** Work takes time: a round the player asks for lands after this, filling the Simulate button. */
-const roundMs = 1600
 const paces = [2, 4, 8]
 const pace = ref(4)
 const bots = ref(false)
@@ -227,7 +226,7 @@ function simulate() {
     halt()
     void botTurn()
   } else if (!working.value) {
-    after(roundMs, () => land(false))
+    after(workMs, () => land(false))
   }
 }
 
