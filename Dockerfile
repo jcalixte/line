@@ -37,7 +37,8 @@ RUN gleam export erlang-shipment
 # libc and this libsqlite3, so running it on a different base would fail to load.
 FROM ${GLEAM_IMAGE}
 # ca-certificates: the server checks the TLS certificate of Nager.Date.
-RUN apk add --no-cache sqlite-libs ca-certificates
+# apk upgrade: pick up Alpine security fixes newer than the base image.
+RUN apk upgrade --no-cache && apk add --no-cache sqlite-libs ca-certificates
 WORKDIR /app
 COPY --from=api /build/build/erlang-shipment ./
 COPY --from=web /app/dist ./static
