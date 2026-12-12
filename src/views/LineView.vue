@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, onBeforeUnmount, ref } from "vue"
 import AndonAlert from "../components/AndonAlert.vue"
 import AnimatedCount from "../components/AnimatedCount.vue"
 import FlowConnectors from "../components/FlowConnectors.vue"
@@ -13,6 +13,7 @@ import { useFlowRunner } from "../composables/useFlowRunner"
 import { useLine } from "../composables/useLine"
 import { useWorkspaces } from "../composables/useWorkspaces"
 import { flowLinks, inflow, laneRows, type ShapeNode } from "../shape"
+import { onFlowSettle, simulation } from "../simulation/state"
 import type { HelpOffer, WorkStation } from "../types"
 
 const {
@@ -35,6 +36,8 @@ const {
 } = useLine()
 
 const { role, canActAs, current } = useWorkspaces()
+
+if (simulation) onBeforeUnmount(onFlowSettle(load))
 
 const stale = computed(
   () => new Set((line.value?.stale ?? []).map((one) => `${one.kind}:${one.id}`)),

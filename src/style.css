@@ -65,7 +65,48 @@
   }
 }
 
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  /* The one signature moment: a Piece glides along the Line after a simulated round. */
+  --dur-flow: 420ms;
+}
+
+/* Only the Pieces carry a view-transition-name; the rest of the page swaps in one short fade. */
+::view-transition-group(*) {
+  animation-duration: var(--dur-flow);
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-group(root) {
+  animation-duration: var(--dur-fast);
+}
+/* A Piece pulled from the Backlog fades in; a deployed one fades out, faster. */
+::view-transition-new(*):only-child {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(*):only-child {
+  animation-duration: calc(var(--dur-base) * 0.7);
+  animation-timing-function: var(--ease-out);
+}
+
+/* A new Rework, found downstream, lands on the Work Station that made the defect. */
+.arrive-enter-active {
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+.arrive-enter-from {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .arrive-enter-from {
+    transform: none;
+  }
   .countdown > *,
   .countdown > *::before,
   .countdown > *::after {

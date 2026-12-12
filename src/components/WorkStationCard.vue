@@ -79,6 +79,13 @@ const keptFirst = computed(() => {
 
 const hasRework = computed(() => props.station.rework.length > 0)
 
+/** The same name on both sides of a View Transition lets a Piece glide from one place to the next. */
+function glide(piece: string | null) {
+  return piece
+    ? { viewTransitionName: `piece-${piece.replace(/[^A-Za-z0-9_-]/g, "_")}` }
+    : undefined
+}
+
 const stop = computed(() => {
   const found = props.andons.find((one) => one.kind === "stop" && one.station === props.station.id)
   return found?.kind === "stop" ? found : null
@@ -259,100 +266,102 @@ const reworkHours = computed(() => Math.round(props.station.reworkHours * 10) / 
         </label>
       </section>
 
-      <section v-if="hasRework" aria-label="Rework">
-        <h4 class="flex items-center gap-2 text-sm font-semibold">
-          <span class="size-2 rounded-full bg-andon" aria-hidden="true" />
-          Rework
-        </h4>
-        <ul class="mt-2 space-y-3">
-          <li v-for="item in station.rework" :key="item.id" class="text-sm">
-            <div class="flex items-start justify-between gap-2">
-              <p>
-                <span class="font-medium">{{ item.piece }}:</span>
-                <span class="opacity-80"> {{ item.description }}</span>
-              </p>
-              <button
-                v-if="canActAs()"
-                class="btn btn-xs shrink-0"
-                :disabled="busy"
-                @click="$emit('repair', item.id)"
-              >
-                Repaired
-              </button>
-            </div>
-            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <span class="opacity-70">Found by {{ item.foundBy }}</span>
-              <select
-                v-if="actsHere"
-                class="select select-ghost select-xs w-auto"
-                :value="item.assigneeId ?? ''"
-                :disabled="busy"
-                aria-label="Who repairs it"
-                title="Who repairs it: pick another Team Member to hand it over"
-                @change="handOver('rework', item.id, $event)"
-              >
-                <option value="" disabled>nobody repairs it</option>
-                <option
-                  v-for="one in station.teamMembers"
-                  :key="one.id"
-                  :value="one.id"
-                  :disabled="!canActAs(one.id)"
-                >
-                  {{ one.name }} repairs
-                </option>
-              </select>
-              <span v-else class="opacity-70">
-                {{ item.assignee ? `${item.assignee} repairs` : "nobody repairs it" }}
-              </span>
-              <span
-                v-for="helper in item.helpers"
-                :key="helper.id"
-                class="badge badge-sm badge-ghost gap-1"
-              >
-                {{ helper.name }} helps
+      <Transition name="arrive">
+        <section v-if="hasRework" aria-label="Rework">
+          <h4 class="flex items-center gap-2 text-sm font-semibold">
+            <span class="size-2 rounded-full bg-andon" aria-hidden="true" />
+            Rework
+          </h4>
+          <TransitionGroup name="arrive" tag="ul" class="mt-2 space-y-3">
+            <li v-for="item in station.rework" :key="item.id" class="text-sm">
+              <div class="flex items-start justify-between gap-2">
+                <p>
+                  <span class="font-medium">{{ item.piece }}:</span>
+                  <span class="opacity-80"> {{ item.description }}</span>
+                </p>
                 <button
-                  v-if="canActAs(helper.id)"
-                  class="cursor-pointer opacity-70 hover:opacity-100"
+                  v-if="canActAs()"
+                  class="btn btn-xs shrink-0"
                   :disabled="busy"
-                  :aria-label="`${helper.name} stops helping`"
-                  :title="`${helper.name} stops helping`"
-                  @click="$emit('stopHelping', helper.id)"
+                  @click="$emit('repair', item.id)"
                 >
-                  ✕
+                  Repaired
                 </button>
-              </span>
-              <select
-                v-if="helpersToAdd(item).length > 0"
-                class="select select-ghost select-xs w-auto"
-                value=""
-                :disabled="busy"
-                aria-label="Help the Rework"
-                title="Help the Rework: reproduce the defect, write the failing test, check the repair"
-                @change="joinHelp(item.id, $event)"
-              >
-                <option value="" disabled>+ Help…</option>
-                <option v-for="one in helpersToAdd(item)" :key="one.id" :value="one.id">
-                  {{ one.name }} helps
-                </option>
-              </select>
-              <span
-                v-if="stale.has(`rework:${item.id}`)"
-                class="badge badge-xs badge-warning"
-                title="No event for more than one working day: is it still in repair?"
-              >
-                stale
-              </span>
-              <span
-                v-if="reworkWaits(item.id) !== null"
-                class="badge badge-xs badge-error"
-                title="A Rework that waits with no active Assignment raises an Andon after 1 h of Working Time"
-              >
-                Andon · waits {{ reworkWaits(item.id) }} h
-              </span>
-            </div>
-          </li>
-        </ul>
-      </section>
+              </div>
+              <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <span class="opacity-70">Found by {{ item.foundBy }}</span>
+                <select
+                  v-if="actsHere"
+                  class="select select-ghost select-xs w-auto"
+                  :value="item.assigneeId ?? ''"
+                  :disabled="busy"
+                  aria-label="Who repairs it"
+                  title="Who repairs it: pick another Team Member to hand it over"
+                  @change="handOver('rework', item.id, $event)"
+                >
+                  <option value="" disabled>nobody repairs it</option>
+                  <option
+                    v-for="one in station.teamMembers"
+                    :key="one.id"
+                    :value="one.id"
+                    :disabled="!canActAs(one.id)"
+                  >
+                    {{ one.name }} repairs
+                  </option>
+                </select>
+                <span v-else class="opacity-70">
+                  {{ item.assignee ? `${item.assignee} repairs` : "nobody repairs it" }}
+                </span>
+                <span
+                  v-for="helper in item.helpers"
+                  :key="helper.id"
+                  class="badge badge-sm badge-ghost gap-1"
+                >
+                  {{ helper.name }} helps
+                  <button
+                    v-if="canActAs(helper.id)"
+                    class="cursor-pointer opacity-70 hover:opacity-100"
+                    :disabled="busy"
+                    :aria-label="`${helper.name} stops helping`"
+                    :title="`${helper.name} stops helping`"
+                    @click="$emit('stopHelping', helper.id)"
+                  >
+                    ✕
+                  </button>
+                </span>
+                <select
+                  v-if="helpersToAdd(item).length > 0"
+                  class="select select-ghost select-xs w-auto"
+                  value=""
+                  :disabled="busy"
+                  aria-label="Help the Rework"
+                  title="Help the Rework: reproduce the defect, write the failing test, check the repair"
+                  @change="joinHelp(item.id, $event)"
+                >
+                  <option value="" disabled>+ Help…</option>
+                  <option v-for="one in helpersToAdd(item)" :key="one.id" :value="one.id">
+                    {{ one.name }} helps
+                  </option>
+                </select>
+                <span
+                  v-if="stale.has(`rework:${item.id}`)"
+                  class="badge badge-xs badge-warning"
+                  title="No event for more than one working day: is it still in repair?"
+                >
+                  stale
+                </span>
+                <span
+                  v-if="reworkWaits(item.id) !== null"
+                  class="badge badge-xs badge-error"
+                  title="A Rework that waits with no active Assignment raises an Andon after 1 h of Working Time"
+                >
+                  Andon · waits {{ reworkWaits(item.id) }} h
+                </span>
+              </div>
+            </li>
+          </TransitionGroup>
+        </section>
+      </Transition>
 
       <section aria-label="In the hands of">
         <h4 class="text-sm font-semibold opacity-70">In the hands of</h4>
@@ -365,7 +374,11 @@ const reworkHours = computed(() => Math.round(props.station.reworkHours * 10) / 
             :key="item.id"
             class="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-sm"
           >
-            <span class="font-medium" :class="item.paused ? 'italic opacity-70' : ''">
+            <span
+              class="font-medium"
+              :class="item.paused ? 'italic opacity-70' : ''"
+              :style="glide(item.id)"
+            >
               {{ item.piece }}
             </span>
             <select
@@ -460,7 +473,7 @@ const reworkHours = computed(() => Math.round(props.station.reworkHours * 10) / 
             :title="bin.piece ? (bin.demand ?? bin.piece) : 'Empty Blue Bin'"
           >
             <template v-if="bin.piece">
-              <span class="truncate font-medium">{{ bin.piece }}</span>
+              <span class="truncate font-medium" :style="glide(bin.id)">{{ bin.piece }}</span>
               <span v-if="bin.pulledBy" class="truncate text-[0.6875rem] opacity-80">
                 {{ bin.pulledBy }} pulled
               </span>
@@ -491,7 +504,7 @@ const reworkHours = computed(() => Math.round(props.station.reworkHours * 10) / 
             class="flex min-h-14 flex-col justify-end gap-1 rounded-b-lg border-2 border-t-0 border-warning bg-warning px-1.5 pb-1.5 pt-3 text-xs text-warning-content"
             :title="`${extra.demand}: over the Blue Bin count, put there by a Deviation`"
           >
-            <span class="truncate font-medium">{{ extra.piece }}</span>
+            <span class="truncate font-medium" :style="glide(extra.id)">{{ extra.piece }}</span>
             <span class="text-[0.6875rem]">over the count</span>
             <template v-if="extra.deploysHere && canActAs()">
               <button
