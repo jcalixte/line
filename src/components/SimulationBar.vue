@@ -13,7 +13,14 @@ import {
   teamMembers as seated,
 } from "../simulation/share"
 import { seatOf } from "../simulation/seats"
-import { botRound, findDefect, playRound, type Defect, type Round } from "../simulation/autoplay"
+import {
+  botRound,
+  findDefect,
+  playRound,
+  type Defect,
+  type Round,
+  type Temperaments,
+} from "../simulation/autoplay"
 import {
   actingAs,
   flowed,
@@ -103,9 +110,12 @@ async function endForAll() {
 
 const round = ref(0)
 const told = ref<string | null>(null)
+/** Dealt again at each restart: which Work Station is troublesome is for the players to find. */
+let temperaments: Temperaments = new Map()
 watch(restarts, () => {
   round.value = 0
   told.value = null
+  temperaments = new Map()
 })
 
 const said: [keyof Round, string][] = [
@@ -114,6 +124,7 @@ const said: [keyof Round, string][] = [
   ["repaired", "repaired"],
   ["pulled", "pulled"],
   ["joined", "joined a Rework"],
+  ["working", "still working"],
 ]
 
 function tell(done: Round) {
@@ -132,7 +143,7 @@ const found = (defect: Defect) =>
 
 async function workRound() {
   try {
-    const done = playRound(quietCall, unplayed)
+    const done = playRound(quietCall, unplayed, temperaments)
     round.value++
     told.value = tell(done)
     await flowed()
@@ -143,7 +154,7 @@ async function workRound() {
 
 async function raiseDefect() {
   try {
-    const defect = findDefect(quietCall)
+    const defect = findDefect(quietCall, Math.random, () => true, temperaments)
     told.value = defect ? found(defect) : "No Piece in hand to find a defect in: work a round first"
     if (defect) await flowed()
   } catch (cause) {
@@ -160,7 +171,7 @@ let tick: ReturnType<typeof setTimeout> | undefined
 async function botTurn() {
   if (!document.hidden) {
     try {
-      const { round: done, defect } = botRound(quietCall, unplayed)
+      const { round: done, defect } = botRound(quietCall, unplayed, temperaments)
       round.value++
       told.value = defect ? `Round ${round.value}: ${found(defect)}` : tell(done)
       await flowed()
@@ -227,7 +238,7 @@ async function pickAgain() {
           type="button"
           class="btn btn-sm gap-1.5"
           :class="bots ? '' : 'btn-ghost [--btn-rest-fg:var(--color-primary-content)]'"
-          title="Bots play every Team Member that neither you nor a Guest plays, a round every few seconds, and now and then find a defect. Pick yours in Play as to play solo."
+          title="Bots play every Team Member that neither you nor a Guest plays, a round every few seconds, and now and then find a defect. Some Work Stations are steadier than others: find which in Measures. Pick yours in Play as to play solo."
           @click="bots = !bots"
         >
           <span

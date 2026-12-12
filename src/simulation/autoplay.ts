@@ -10,6 +10,8 @@ export type Round = {
   finished: number
   repaired: number
   joined: number
+  /** Team Members who kept at their Piece or Rework: their Work Station did not finish it this round. */
+  working: number
 }
 
 export type Defect = { piece: string; foundBy: string; madeBy: string; description: string }
@@ -25,6 +27,50 @@ const defects = [
   "The search misses accented letters",
 ]
 
+/**
+ * How a Work Station behaves under the bots. `finishes`: the chance to finish a Piece or a repair in
+ * one round, so its Touch Time varies. `defects`: how often it makes a defect, against 1 for an
+ * ordinary Work Station.
+ */
+export type Temperament = {
+  kind: "steady" | "ordinary" | "troublesome"
+  finishes: number
+  defects: number
+}
+
+const kinds: Temperament[] = [
+  { kind: "troublesome", finishes: 0.4, defects: 3 },
+  { kind: "steady", finishes: 0.95, defects: 0.2 },
+  { kind: "ordinary", finishes: 0.75, defects: 1 },
+]
+
+/** By Work Station id; a Work Station added in Design gets one when the bots first meet it. */
+export type Temperaments = Map<string, Temperament>
+
+/** Every Work Station behaves the same: it finishes in one round and makes ordinary defects. */
+const even: Temperament = { kind: "ordinary", finishes: 1, defects: 1 }
+
+/**
+ * Gives a temperament to each Work Station that has none, dealt in turn from a shuffled deck, so a
+ * Line of two or more always has a troublesome one and a steady one.
+ */
+export function temper(
+  temperaments: Temperaments,
+  stations: { id: string }[],
+  random: () => number = Math.random,
+) {
+  const fresh = shuffled(
+    stations.filter((one) => !temperaments.has(one.id)),
+    random,
+  )
+  const dealt = temperaments.size
+  fresh.forEach((one, index) => temperaments.set(one.id, kinds[(dealt + index) % kinds.length]))
+}
+
+function temperamentOf(temperaments: Temperaments | undefined, station: string): Temperament {
+  return temperaments?.get(station) ?? even
+}
+
 function read<T>(call: Call, path: string): T {
   const [status, text] = call("GET", path)
   if (status !== 200) throw new Error(`The Simulation answered ${status} to ${path}`)
@@ -37,9 +83,15 @@ function post(call: Call, path: string, body: unknown): boolean {
   return status >= 200 && status < 300
 }
 
-function act(call: Call, teamMember: string, next: NextThing): keyof Round | null {
+function act(
+  call: Call,
+  teamMember: string,
+  next: NextThing,
+  finishes: (station: string) => boolean,
+): keyof Round | null {
   switch (next.kind) {
     case "continue":
+      if (!finishes(next.assignment.station)) return "working"
       return next.assignment.kind === "rework"
         ? post(call, "/api/rework/repair", { rework: next.assignment.id })
           ? "repaired"
@@ -65,9 +117,16 @@ function act(call: Call, teamMember: string, next: NextThing): keyof Round | nul
  * no Guest plays does their Next Thing once, the nearest to Deployment first, so a Kanban sent
  * downstream can be pulled upstream in the same round.
  */
-export function playRound(call: Call, played: (teamMember: string) => boolean): Round {
-  const round: Round = { deployed: 0, pulled: 0, finished: 0, repaired: 0, joined: 0 }
+export function playRound(
+  call: Call,
+  played: (teamMember: string) => boolean,
+  temperaments?: Temperaments,
+  random: () => number = Math.random,
+): Round {
+  const round: Round = { deployed: 0, pulled: 0, finished: 0, repaired: 0, joined: 0, working: 0 }
   const line = read<Line>(call, "/api/line")
+  if (temperaments) temper(temperaments, line.stations, random)
+  const finishes = (station: string) => random() < temperamentOf(temperaments, station).finishes
   for (const station of line.stations) {
     const waiting = [
       ...station.blueBins.filter((bin) => bin.deploysHere && bin.id).map((bin) => bin.id),
@@ -87,7 +146,7 @@ export function playRound(call: Call, played: (teamMember: string) => boolean): 
 
   for (const one of teamMembers) {
     const view = read<TeamMemberView>(call, `/api/team-members/${encodeURIComponent(one.id)}/next`)
-    const done = act(call, one.id, view.next)
+    const done = act(call, one.id, view.next, finishes)
     if (done) round[done]++
   }
   return round
@@ -95,6 +154,14 @@ export function playRound(call: Call, played: (teamMember: string) => boolean): 
 
 export function moved(round: Round): number {
   return round.deployed + round.pulled + round.finished + round.repaired + round.joined
+}
+
+/** Draws without replacement, each item as likely as its weight: a weighted shuffle. */
+function weighted<T>(items: T[], weight: (item: T) => number, random: () => number): T[] {
+  return items
+    .map((item) => ({ item, key: random() ** (1 / Math.max(weight(item), 0.01)) }))
+    .sort((a, b) => b.key - a.key)
+    .map(({ item }) => item)
 }
 
 function shuffled<T>(items: T[], random: () => number): T[] {
@@ -108,15 +175,19 @@ function shuffled<T>(items: T[], random: () => number): T[] {
 
 /**
  * A Work Station finds a defect in a Piece in its hands, made upstream. A Piece already under
- * Rework or paused is skipped, and so is one held by a Team Member `finds` leaves out; the first
- * Work Station on the Route of the Piece that the API accepts made it.
+ * Rework or paused is skipped, and so is one held by a Team Member `finds` leaves out. The Work
+ * Station that made it is drawn by how often it makes defects, among those on the Route of the
+ * Piece; `odds` of it decide once whether the defect is there at all.
  */
 export function findDefect(
   call: Call,
   random: () => number = Math.random,
   finds: (teamMember: string | null) => boolean = () => true,
+  temperaments?: Temperaments,
+  odds: (madeBy: string) => number = () => 1,
 ): Defect | null {
   const stations = read<Line>(call, "/api/line").stations
+  if (temperaments) temper(temperaments, stations, random)
   const nodes = stations.map((one) => ({
     id: one.id,
     position: one.position,
@@ -129,9 +200,18 @@ export function findDefect(
       .map((item) => ({ station, item })),
   )
   const description = defects[Math.floor(random() * defects.length)]
+  let rolled = false
   for (const { station, item } of shuffled(candidates, random)) {
     const upstream = stations.filter((one: WorkStation) => isUpstream(nodes, one.id, station.id))
-    for (const madeBy of shuffled(upstream, random)) {
+    for (const madeBy of weighted(
+      upstream,
+      (one) => temperamentOf(temperaments, one.id).defects,
+      random,
+    )) {
+      if (!rolled) {
+        if (random() >= odds(madeBy.id)) return null
+        rolled = true
+      }
       const raised = post(call, "/api/rework", {
         station: station.id,
         piece: item.id,
@@ -146,22 +226,28 @@ export function findDefect(
   return null
 }
 
-/** About one bot round in six finds a defect, enough Rework to feel without drowning the Line. */
+/**
+ * Each bot round, a Piece held by a bot carries a defect with this chance, times how often the
+ * Work Station that made it makes defects: about 1 in 30 for a steady one, 1 in 2 for a
+ * troublesome one.
+ */
 const defectChance = 1 / 6
 
 /**
- * A round of the bots: they do the Next Thing of each Team Member `plays` lets them have, and now
- * and then one of them finds a defect in a Piece in their hands.
+ * A round of the bots: they do the Next Thing of each Team Member `plays` lets them have, each
+ * Work Station as fast as its temperament, and now and then one of them finds a defect, more often
+ * one made by a troublesome Work Station.
  */
 export function botRound(
   call: Call,
   plays: (teamMember: string) => boolean,
+  temperaments: Temperaments,
   random: () => number = Math.random,
 ): { round: Round; defect: Defect | null } {
-  const round = playRound(call, plays)
-  const defect =
-    random() < defectChance
-      ? findDefect(call, random, (teamMember) => teamMember !== null && plays(teamMember))
-      : null
+  const round = playRound(call, plays, temperaments, random)
+  const held = (teamMember: string | null) => teamMember !== null && plays(teamMember)
+  const odds = (madeBy: string) =>
+    Math.min(1, defectChance * temperamentOf(temperaments, madeBy).defects)
+  const defect = findDefect(call, random, held, temperaments, odds)
   return { round, defect }
 }

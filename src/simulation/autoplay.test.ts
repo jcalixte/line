@@ -1,7 +1,15 @@
 import assert from "node:assert/strict"
 import { before, test } from "node:test"
 import type { Line } from "../wire.ts"
-import { botRound, findDefect, moved, playRound, type Call } from "./autoplay.ts"
+import {
+  botRound,
+  findDefect,
+  moved,
+  playRound,
+  temper,
+  type Call,
+  type Temperaments,
+} from "./autoplay.ts"
 
 let gleam: typeof import("../../sim/build/dev/javascript/simulation/simulation.mjs")
 
@@ -72,7 +80,7 @@ test("the bots leave alone the Team Member the player plays, and find defects on
   const before = JSON.parse(work()).assignments
   let defects = 0
   for (let i = 0; i < 10; i++) {
-    const { defect } = botRound(call, plays, () => 0)
+    const { defect } = botRound(call, plays, new Map(), () => 0)
     if (!defect) continue
     defects++
     const holder = line()
@@ -82,4 +90,49 @@ test("the bots leave alone the Team Member the player plays, and find defects on
   }
   assert.ok(defects > 0)
   assert.deepEqual(JSON.parse(work()).assignments, before)
+})
+
+/** A seeded generator, so a run over many rounds tells the same story every time. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) % 2 ** 32
+    return seed / 2 ** 32
+  }
+}
+
+test("a Line of two or more Work Stations has a troublesome one and a steady one", () => {
+  for (let size = 2; size <= 7; size++) {
+    const temperaments: Temperaments = new Map()
+    temper(
+      temperaments,
+      Array.from({ length: size }, (_, i) => ({ id: `ws-${i}` })),
+      seeded(size),
+    )
+    const kinds = new Set([...temperaments.values()].map((one) => one.kind))
+    assert.ok(kinds.has("troublesome") && kinds.has("steady"), `${size}: ${[...kinds]}`)
+  }
+})
+
+test("a troublesome Work Station makes more defects than a steady one, and works slower", () => {
+  const random = seeded(42)
+  const made = new Map<string, number>()
+  let working = 0
+  const temperaments: Temperaments = new Map()
+  for (let game = 0; game < 4; game++) {
+    gleam.start(gleam.full_team())
+    temperaments.clear()
+    for (let i = 0; i < 40; i++) {
+      const { round, defect } = botRound(call, () => true, temperaments, random)
+      working += round.working
+      if (!defect) continue
+      const madeBy = line().stations.find((one) => one.name === defect.madeBy)
+      const kind = temperaments.get(madeBy?.id ?? "")?.kind ?? "ordinary"
+      made.set(kind, (made.get(kind) ?? 0) + 1)
+    }
+  }
+  const count = (kind: string) =>
+    [...temperaments.values()].filter((one) => one.kind === kind).length || 1
+  const rate = (kind: string) => (made.get(kind) ?? 0) / count(kind)
+  assert.ok(rate("troublesome") > rate("steady") * 3, JSON.stringify([...made]))
+  assert.ok(working > 0)
 })
