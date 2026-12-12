@@ -75,29 +75,31 @@ function slotClass(piece: BacklogPiece | null, index: number) {
         </span>
       </div>
 
-      <div
-        v-for="lane in lanes"
-        :key="lane.demand"
-        class="grid items-center gap-x-0.5"
-        :style="columns"
-      >
-        <p class="sticky left-0 z-10 min-w-0 bg-base-100 pr-3">
-          <span class="block truncate text-sm font-semibold">{{ lane.label }}</span>
-          <span class="block truncate text-xs opacity-70">
-            {{ lane.waiting }} waiting · {{ lane.client }} · due {{ dueLabel(lane.dueOn) }}
-          </span>
-        </p>
-        <span
-          v-for="(piece, index) in lane.slots"
-          :key="index"
-          class="h-7 rounded-sm transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none"
-          :class="slotClass(piece, index)"
-          :title="piece ? `${index + 1}. ${piece.reference} · ${piece.demandLabel}` : undefined"
-          aria-hidden="true"
-          @mouseenter="hovered = piece?.id ?? null"
-          @mouseleave="hovered = null"
-        />
-      </div>
+      <TransitionGroup tag="div" name="lane" class="relative space-y-1.5">
+        <div
+          v-for="lane in lanes"
+          :key="lane.demand"
+          class="grid items-center gap-x-0.5"
+          :style="columns"
+        >
+          <p class="sticky left-0 z-10 min-w-0 bg-base-100 pr-3">
+            <span class="block truncate text-sm font-semibold">{{ lane.label }}</span>
+            <span class="block truncate text-xs opacity-70">
+              {{ lane.waiting }} waiting · {{ lane.client }} · due {{ dueLabel(lane.dueOn) }}
+            </span>
+          </p>
+          <span
+            v-for="(piece, index) in lane.slots"
+            :key="index"
+            class="h-7 rounded-sm transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none"
+            :class="slotClass(piece, index)"
+            :title="piece ? `${index + 1}. ${piece.reference} · ${piece.demandLabel}` : undefined"
+            aria-hidden="true"
+            @mouseenter="hovered = piece?.id ?? null"
+            @mouseleave="hovered = null"
+          />
+        </div>
+      </TransitionGroup>
     </div>
 
     <figcaption class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs opacity-80">
@@ -121,5 +123,28 @@ function slotClass(piece: BacklogPiece | null, index: number) {
 <style scoped>
 .heijunka-box {
   --lane-head: clamp(8.5rem, 22vw, 16rem);
+}
+
+/* A lane that changes places slides to its new row, so the eye can follow the Demand. */
+.lane-move {
+  transition: transform var(--dur-base) var(--ease-in-out);
+}
+.lane-enter-active {
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.lane-leave-active {
+  transition: opacity calc(var(--dur-base) * 0.7) var(--ease-out);
+  position: absolute;
+  inset-inline: 0;
+}
+.lane-enter-from,
+.lane-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lane-move {
+    transition: none;
+  }
 }
 </style>
