@@ -40,11 +40,13 @@ Pushes to `main` are picked up by Coolify at https://platform.apoena.dev and lan
 One image: the Gleam API serves the built SPA from `static/`. Coolify builds it
 with the Dockerfile build pack and does a rolling update: the new container
 starts, passes `/api/health`, takes the traffic, then the old one stops. For a
-few seconds both write to the SQLite file. There are no migrations: the schema
-lives in one place, `schema` in `backend/src/bluebin/db.gleam`, at
-`schema_version`, and a database file at any other version is refused, never
-read. Raising `schema_version` means deleting `/app/data/workspaces` at the
-deploy.
+few seconds both write to the SQLite file. `schema` in
+`backend/src/bluebin/db.gleam` describes the latest `schema_version`, for a new
+file. A change that only adds (a table, a nullable column, an index) also gets
+a step in `migrations`, which upgrades an older file in one transaction when it
+is opened. A file at a version with no step is refused, never read, so a change
+that renames, removes or rewrites data means deleting `/app/data/workspaces` at
+the deploy ([ADR-0006](./docs/adr/0006-additive-schema-changes-migrate.md)).
 
 ### Sign-in and Workspaces
 
