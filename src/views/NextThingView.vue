@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { lineId, workspaceOwner } from "../api"
 import AndonAlert from "../components/AndonAlert.vue"
 import AnimatedCount from "../components/AnimatedCount.vue"
@@ -9,6 +9,7 @@ import RaiseReworkDialog from "../components/RaiseReworkDialog.vue"
 import { useFlowRunner } from "../composables/useFlowRunner"
 import { useNextThing } from "../composables/useNextThing"
 import { useWorkspaces } from "../composables/useWorkspaces"
+import { simulation, workMs } from "../simulation/state"
 import type { Assignment, FlowConfirm, NextThing, PriorityList, WorkStation } from "../types"
 
 /** Team Members differ from one Line to the next, and Line ids from one Workspace to the next. */
@@ -132,6 +133,35 @@ function doing(now: NextThing): (reason?: string) => Promise<FlowConfirm | null>
   }
 }
 
+/** In the Simulation, Transforming or Repairing takes time: the button fills, then the Piece moves. */
+const working = ref<number | null>(null)
+let workTimer: ReturnType<typeof setTimeout> | undefined
+let started = 0
+
+function stopWorking() {
+  clearTimeout(workTimer)
+  working.value = null
+}
+
+function act(now: NextThing) {
+  if (!simulation || now.kind !== "continue") {
+    void run(doing(now))
+  } else if (working.value === null) {
+    working.value = ++started
+    workTimer = setTimeout(() => {
+      working.value = null
+      void run(doing(now))
+    }, workMs)
+  }
+}
+
+/** Whatever the work was on is gone, or it is someone else's next thing now. */
+watch(
+  () => [teamMemberId.value, next.value?.kind === "continue" ? next.value.assignment.id : null],
+  stopWorking,
+)
+onBeforeUnmount(stopWorking)
+
 /** The pull rules, in the order the API tries them. The first that applies is the next thing. */
 const rules = [
   { kind: "helping", label: "Stay with the Rework you help" },
@@ -145,7 +175,7 @@ const rules = [
 
 const ruleIndex = computed(() => rules.findIndex((rule) => rule.kind === next.value?.kind))
 
-const focus = computed<{ title: string; action: string | null }>(() => {
+const focus = computed<{ title: string; action: string | null; doing?: string }>(() => {
   const now = next.value
   switch (now?.kind) {
     case "continue":
@@ -153,10 +183,12 @@ const focus = computed<{ title: string; action: string | null }>(() => {
         ? {
             title: `Repair ${now.assignment.piece}`,
             action: "Repaired",
+            doing: "Repairing…",
           }
         : {
             title: `Transform ${now.assignment.piece}`,
             action: "Finish: put it in a Blue Bin",
+            doing: "Transforming…",
           }
     case "take_rework":
       return {
@@ -314,17 +346,33 @@ function since(at: string) {
 
               <div v-if="focus.action && acting" class="mt-auto flex flex-wrap gap-3 pt-2">
                 <button
-                  class="btn btn-primary btn-lg w-full sm:w-auto"
+                  class="btn btn-primary btn-lg relative w-full overflow-hidden sm:w-auto"
                   :disabled="busy"
-                  @click="run(doing(next))"
+                  :aria-busy="working !== null"
+                  @click="act(next)"
                 >
+                  <span
+                    v-if="working !== null"
+                    :key="working"
+                    class="round-progress"
+                    :style="{ animationDuration: `${workMs}ms` }"
+                    aria-hidden="true"
+                  />
                   <span v-if="busy" class="loading loading-spinner loading-sm" aria-hidden="true" />
-                  {{ focus.action }}
+                  <!-- Both labels share one cell, so the button keeps its width while it works. -->
+                  <span class="relative grid">
+                    <span class="col-start-1 row-start-1" :class="{ invisible: working !== null }">
+                      {{ focus.action }}
+                    </span>
+                    <span v-if="working !== null" class="col-start-1 row-start-1">
+                      {{ focus.doing }}
+                    </span>
+                  </span>
                 </button>
                 <button
                   v-if="next.kind === 'continue' && next.assignment.kind === 'piece'"
                   class="btn btn-ghost btn-lg w-full sm:w-auto"
-                  :disabled="busy"
+                  :disabled="busy || working !== null"
                   title="Found a defect? Name the Work Station that made it"
                   @click="openRework(next.assignment)"
                 >
