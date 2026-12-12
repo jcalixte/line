@@ -1630,6 +1630,17 @@ pub fn a_work_station_slower_than_the_takt_time_is_a_bottleneck_test() {
   assert list.all(found, fn(one) { one.slower })
 }
 
+pub fn only_the_slowest_work_station_is_the_bottleneck_test() {
+  use connection <- with_seeded_database()
+  let assert Ok(found) = andon.bottlenecks(connection, 0.01)
+  let slowest = list.filter(found, fn(one) { one.slowest })
+  let assert [bottleneck, ..] = slowest
+  assert list.length(slowest) < list.length(found)
+  assert list.all(found, fn(one) {
+    option.unwrap(one.capacity, 0.0) <=. option.unwrap(bottleneck.capacity, 0.0)
+  })
+}
+
 pub fn the_next_thing_shows_only_the_andons_of_my_work_stations_test() {
   use connection <- with_seeded_database()
   let assert Ok(Nil) = flow.raise_andon(connection, "ws-web", None)

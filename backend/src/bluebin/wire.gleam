@@ -453,11 +453,13 @@ pub type StaleAssignment {
 }
 
 /// `capacityHours` is the average Touch Time per Piece over the last 7 days, divided by its Team Members.
+/// `slower` than the Takt Time of the Line; `slowest` of the Work Stations slower than it.
 pub type Bottleneck {
   Bottleneck(
     station: String,
     capacity_hours: Option(Float),
     slower: Bool,
+    slowest: Bool,
     full_in_front: Bool,
   )
 }

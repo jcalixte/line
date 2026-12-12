@@ -495,6 +495,7 @@ pub fn bottleneck(value: wire.Bottleneck) -> json.Json {
     #("station", json.string(value.station)),
     #("capacityHours", json.nullable(value.capacity_hours, json.float)),
     #("slower", json.bool(value.slower)),
+    #("slowest", json.bool(value.slowest)),
     #("fullInFront", json.bool(value.full_in_front)),
   ])
 }

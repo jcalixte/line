@@ -422,11 +422,15 @@ export type StaleAssignment = {
   id: string
 }
 
-/** `capacityHours` is the average Touch Time per Piece over the last 7 days, divided by its Team Members. */
+/**
+ * `capacityHours` is the average Touch Time per Piece over the last 7 days, divided by its Team Members.
+ * `slower` than the Takt Time of the Line; `slowest` of the Work Stations slower than it.
+ */
 export type Bottleneck = {
   station: string
   capacityHours: number | null
   slower: boolean
+  slowest: boolean
   fullInFront: boolean
 }
 

@@ -40,6 +40,7 @@ pub type Bottleneck {
     station_id: String,
     capacity: Option(Float),
     slower: Bool,
+    slowest: Bool,
     full_in_front: Bool,
   )
 }
@@ -195,30 +196,42 @@ pub fn bottlenecks(
       |> result.unwrap([])
     [] -> []
   }
-  stations
-  |> list.filter_map(fn(station) {
-    let capacity =
-      measured
-      |> list.find(fn(one) { one.id == station.id })
-      |> result.try(fn(one) {
-        capacity_hours(one, list.length(station.team_members))
-      })
-      |> option.from_result
-    let slower = case capacity {
-      Some(hours) -> takt_hours >. 0.0 && hours >. takt_hours
-      None -> False
-    }
-    let full_in_front = assignment.in_front_full(station, stations)
-    case slower || full_in_front {
-      True ->
-        Ok(Bottleneck(
-          station_id: station.id,
-          capacity:,
-          slower:,
-          full_in_front:,
-        ))
-      False -> Error(Nil)
-    }
+  let found =
+    list.filter_map(stations, fn(station) {
+      let capacity =
+        measured
+        |> list.find(fn(one) { one.id == station.id })
+        |> result.try(fn(one) {
+          capacity_hours(one, list.length(station.team_members))
+        })
+        |> option.from_result
+      let slower = case capacity {
+        Some(hours) -> takt_hours >. 0.0 && hours >. takt_hours
+        None -> False
+      }
+      let full_in_front = assignment.in_front_full(station, stations)
+      case slower || full_in_front {
+        True ->
+          Ok(Bottleneck(
+            station_id: station.id,
+            capacity:,
+            slower:,
+            slowest: False,
+            full_in_front:,
+          ))
+        False -> Error(Nil)
+      }
+    })
+  let slowest =
+    list.fold(found, 0.0, fn(top, one) {
+      case one.slower, one.capacity {
+        True, Some(hours) if hours >. top -> hours
+        _, _ -> top
+      }
+    })
+  found
+  |> list.map(fn(one) {
+    Bottleneck(..one, slowest: one.slower && one.capacity == Some(slowest))
   })
   |> Ok
 }
@@ -292,6 +305,7 @@ pub fn wire_bottleneck(bottleneck: Bottleneck) -> wire.Bottleneck {
     station: bottleneck.station_id,
     capacity_hours: option.map(bottleneck.capacity, demand.round_to_tenth),
     slower: bottleneck.slower,
+    slowest: bottleneck.slowest,
     full_in_front: bottleneck.full_in_front,
   )
 }
