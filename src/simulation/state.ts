@@ -121,6 +121,14 @@ export function onFlowSettle(reload: () => Promise<unknown>): () => void {
   return () => settlers.delete(reload)
 }
 
+/** A glide would snapshot the page under an open menu, a field being filled or a dialog. */
+function inTheMiddleOfSomething() {
+  return (
+    document.activeElement?.matches("input, select, textarea, [contenteditable]") === true ||
+    document.querySelector("dialog[open]") !== null
+  )
+}
+
 /**
  * Tells the views of a change, and lets each Piece glide from where it was to where it is now
  * (a same-document View Transition), when a view that shows Pieces is open and motion is welcome.
@@ -132,6 +140,7 @@ export async function flowed() {
     await nextTick()
   }
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-  if (settlers.size === 0 || still || !document.startViewTransition) return update()
+  if (settlers.size === 0 || still || inTheMiddleOfSomething() || !document.startViewTransition)
+    return update()
   await document.startViewTransition(update).updateCallbackDone
 }

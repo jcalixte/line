@@ -79,6 +79,10 @@
   animation-duration: var(--dur-flow);
   animation-timing-function: var(--ease-in-out);
 }
+/* Bots move Pieces while the player clicks: a glide never swallows a click. */
+::view-transition {
+  pointer-events: none;
+}
 ::view-transition-group(root) {
   animation-duration: var(--dur-fast);
 }
