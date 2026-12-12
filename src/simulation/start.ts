@@ -2,7 +2,8 @@ import { Result$Error$0 } from "../../sim/build/dev/javascript/simulation/gleam.
 import * as gleam from "../../sim/build/dev/javascript/simulation/simulation.mjs"
 import wasmUrl from "sql.js/dist/sql-wasm-browser.wasm?url"
 import { loadSqlite } from "./sqlite"
-import { plugEngine } from "./state"
+import { guests } from "./share"
+import { hasPlayed, plugEngine } from "./state"
 
 /** Loaded only in the Simulation build: SQLite and the Gleam API stay out of the real app. */
 export async function startSimulation() {
@@ -20,3 +21,11 @@ export async function startSimulation() {
   engine.start(engine.fullTeam)
   plugEngine(engine)
 }
+
+/**
+ * The Line lives only in this page: before a reload or a close loses what was played, or ends the
+ * Simulation for its Guests, the browser asks the Host to confirm (it shows its own wording).
+ */
+addEventListener("beforeunload", (event) => {
+  if (hasPlayed() || guests.value.length > 0) event.preventDefault()
+})

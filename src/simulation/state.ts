@@ -74,7 +74,10 @@ export function answer(
 ): [number, string] {
   if (!engine) throw new Error("The Simulation is not ready.")
   const [status, text] = engine.call(method, path, body, teamMember)
-  if (method !== "GET" && status >= 200 && status < 300) changed()
+  if (method !== "GET" && status >= 200 && status < 300) {
+    played = true
+    changed()
+  }
   return [status, text]
 }
 
@@ -99,12 +102,18 @@ export function plugEngine(found: Engine) {
   demoTeamSizes.value = found.teamSizes
 }
 
+/** Whether the Line moved since it started: a reload would lose it, as it lives only in the page. */
+let played = false
+
+export const hasPlayed = () => played
+
 /** Counts the restarts, so what tells of the last round can clear. */
 export const restarts = ref(0)
 
 export function restartSimulation(teamSize: number | null) {
   if (!engine) throw new Error("The Simulation is not ready.")
   engine.start(teamSize)
+  played = false
   actingAs.value = ""
   restarts.value++
   changed()
@@ -137,6 +146,7 @@ function inTheMiddleOfSomething() {
  * (a same-document View Transition), when a view that shows Pieces is open and motion is welcome.
  */
 export async function flowed() {
+  played = true
   const update = async () => {
     changed()
     await Promise.all([...settlers].map((reload) => reload()))
