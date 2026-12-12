@@ -9,12 +9,14 @@ export async function startSimulation() {
   await loadSqlite(wasmUrl)
   const engine = {
     call: gleam.call,
-    start(demo: boolean) {
-      const started = gleam.start(demo)
+    start(teamSize: number | null) {
+      const started = teamSize === null ? gleam.start_empty() : gleam.start(teamSize)
       if (!started.isOk())
         throw new Error(`The Simulation did not start: ${Result$Error$0(started)}`)
     },
+    teamSizes: gleam.team_sizes().toArray(),
+    fullTeam: gleam.full_team(),
   }
-  engine.start(true)
+  engine.start(engine.fullTeam)
   plugEngine(engine)
 }

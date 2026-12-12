@@ -19,7 +19,7 @@ import LineView from "./views/LineView.vue"
 import { useAccount } from "./composables/useAccount"
 import { useLabels } from "./composables/useLabels"
 import { homeLine, useWorkspaces } from "./composables/useWorkspaces"
-import { appUrl, guest, restartSimulation, simulation } from "./simulation/state"
+import { appUrl, demoTeamSizes, guest, restartSimulation, simulation } from "./simulation/state"
 
 const views = [
   { id: "demands", label: "Demands", path: "/demands" },
@@ -94,10 +94,10 @@ function open(view: View) {
 const choosingRestart = ref(false)
 const restartError = ref<string | null>(null)
 
-function restart(demo: boolean) {
+function restart(teamSize: number | null) {
   choosingRestart.value = false
   try {
-    restartSimulation(demo)
+    restartSimulation(teamSize)
   } catch (cause) {
     restartError.value = cause instanceof Error ? cause.message : String(cause)
   }
@@ -216,16 +216,25 @@ onBeforeUnmount(() => removeEventListener("popstate", onPopState))
       </p>
       <div class="grid gap-3">
         <div class="rounded-box border border-base-300 p-4">
-          <button type="button" class="btn btn-primary btn-sm" @click="restart(true)">
-            Load the demo data
-          </button>
-          <p class="mt-2 text-sm opacity-80">
+          <p class="font-medium">Load the demo data</p>
+          <p class="mt-1 text-sm opacity-80">
             Example {{ labels.demands }}, {{ labels.pieces }}, Team Members and Work Stations, to
-            try Line.
+            try Line. Pick one Team Member per player: each Guest plays one of them.
           </p>
+          <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Team Members">
+            <button
+              v-for="size in demoTeamSizes"
+              :key="size"
+              type="button"
+              class="btn btn-primary btn-sm"
+              @click="restart(size)"
+            >
+              {{ size }} Team Members
+            </button>
+          </div>
         </div>
         <div class="rounded-box border border-base-300 p-4">
-          <button type="button" class="btn btn-sm" @click="restart(false)">Start empty</button>
+          <button type="button" class="btn btn-sm" @click="restart(null)">Start empty</button>
           <p class="mt-2 text-sm opacity-80">
             Removes every {{ labels.demand }}, {{ labels.piece }}, Team Member and Work Station.
             Keeps the Working Calendar and the labels. Leaves one Work Station and one Team Member

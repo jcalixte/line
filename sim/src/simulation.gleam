@@ -1,6 +1,7 @@
 import bluebin
 import bluebin/access
 import bluebin/db
+import bluebin/demo
 import gleam/http
 import gleam/http/request
 import gleam/result
@@ -11,13 +12,31 @@ import wisp/simulate
 /// name, so every connection of the routes opens this same Line.
 const database = "simulation"
 
-pub fn start(demo: Bool) -> Result(Nil, String) {
+/// Loads the demo data on a Line for `team_size` Team Members, one of
+/// `team_sizes`.
+pub fn start(team_size: Int) -> Result(Nil, String) {
+  restart(db.reset(_, team_size))
+}
+
+/// Leaves one Work Station and one Team Member.
+pub fn start_empty() -> Result(Nil, String) {
+  restart(db.reset_empty)
+}
+
+pub fn team_sizes() -> List(Int) {
+  demo.team_sizes
+}
+
+pub fn full_team() -> Int {
+  demo.full_team
+}
+
+fn restart(
+  load: fn(sqlight.Connection) -> Result(Nil, sqlight.Error),
+) -> Result(Nil, String) {
   db.with_connection_at(database, fn(connection) {
     use _ <- result.try(db.prepare(connection, db.Demo))
-    case demo {
-      True -> db.reset(connection)
-      False -> db.reset_empty(connection)
-    }
+    load(connection)
   })
   |> result.map_error(fn(error: sqlight.Error) { error.message })
 }

@@ -37,15 +37,14 @@ export function playAlone() {
 /** The API of the Simulation, compiled from Gleam: `start.ts` plugs it in. */
 export type Engine = {
   call(method: string, path: string, body: string, teamMember: string): [number, string]
-  start(demo: boolean): void
+  /** `null` starts empty; a number loads the demo data for that many Team Members. */
+  start(teamSize: number | null): void
+  teamSizes: number[]
+  fullTeam: number
 }
 
 let engine: Engine | null = null
 const changes = new EventTarget()
-
-export function plugEngine(found: Engine) {
-  engine = found
-}
 
 type Remote = (method: string, path: string, body: string) => Promise<[number, string]>
 
@@ -89,9 +88,17 @@ export async function simulatedFetch(path: string, init: RequestInit = {}): Prom
   })
 }
 
-export function restartSimulation(demo: boolean) {
+/** The Team sizes the demo data comes in, from the Gleam side once the Simulation is loaded. */
+export const demoTeamSizes = ref<number[]>([])
+
+export function plugEngine(found: Engine) {
+  engine = found
+  demoTeamSizes.value = found.teamSizes
+}
+
+export function restartSimulation(teamSize: number | null) {
   if (!engine) throw new Error("The Simulation is not ready.")
-  engine.start(demo)
+  engine.start(teamSize)
   actingAs.value = ""
   changed()
 }

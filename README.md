@@ -176,7 +176,12 @@ authentik under Directory > Invitations. In dev, the Vite proxy signs in as
 only in the page, with no sign-in and no server call: nothing is saved, and a
 reload starts it again from the demo data. **Play as** picks the owner or any
 Team Member, at any time; **Restart…** loads the demo data again, or starts
-empty.
+empty. The demo data comes in Lines for 3, 4, 5, 6, 7 or 10 Team Members, one
+per player (`backend/src/bluebin/demo.gleam`): 3 is a straight Line, 4 adds a
+Split and an Assembly, 5 a Tech Conception before the Split, 6 a third Branch,
+7 a QA per Branch and UAT. In the Lines of 3 to 6, one or two Team Leaders
+lead several Work Stations and work in each, so an Andon calls a second person.
+The page opens on the Line of 10.
 
 It is the same SPA, built with `--mode simulation`. It runs the API's own Line
 routes and role guard (`bluebin.simulate`), compiled to JavaScript by the Gleam
