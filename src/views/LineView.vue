@@ -278,7 +278,7 @@ const taktLabel = computed(() => {
     <div v-else class="overflow-x-auto pb-4">
       <div
         ref="lineEl"
-        class="relative grid min-w-max gap-x-4 gap-y-3"
+        class="relative grid min-w-fit gap-x-4 gap-y-3"
         :style="{
           gridTemplateColumns: gridColumns,
           gridTemplateRows: `auto repeat(${grid.rows}, auto) auto`,

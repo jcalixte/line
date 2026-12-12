@@ -184,7 +184,10 @@ onBeforeUnmount(() => removeEventListener("popstate", onPopState))
       </div>
     </header>
 
-    <main class="mx-auto max-w-[110rem] px-6 py-8">
+    <main
+      class="mx-auto py-8"
+      :class="current.id === 'line' ? 'px-3 sm:px-4' : 'max-w-[110rem] px-6'"
+    >
       <p v-if="guest" role="status" class="alert alert-info mb-6">
         <span>
           This Line lives in the page of the host, who plays the owner and each Team Member that no
