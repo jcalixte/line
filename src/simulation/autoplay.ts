@@ -108,10 +108,14 @@ function shuffled<T>(items: T[], random: () => number): T[] {
 
 /**
  * A Work Station finds a defect in a Piece in its hands, made upstream. A Piece already under
- * Rework or paused is skipped; the first Work Station on the Route of the Piece that the API
- * accepts made it.
+ * Rework or paused is skipped, and so is one held by a Team Member `finds` leaves out; the first
+ * Work Station on the Route of the Piece that the API accepts made it.
  */
-export function findDefect(call: Call, random: () => number = Math.random): Defect | null {
+export function findDefect(
+  call: Call,
+  random: () => number = Math.random,
+  finds: (teamMember: string | null) => boolean = () => true,
+): Defect | null {
   const stations = read<Line>(call, "/api/line").stations
   const nodes = stations.map((one) => ({
     id: one.id,
@@ -121,7 +125,7 @@ export function findDefect(call: Call, random: () => number = Math.random): Defe
   }))
   const candidates = stations.flatMap((station) =>
     station.inProgress
-      .filter((item) => !item.underRework && !item.paused)
+      .filter((item) => !item.underRework && !item.paused && finds(item.teamMemberId))
       .map((item) => ({ station, item })),
   )
   const description = defects[Math.floor(random() * defects.length)]
@@ -140,4 +144,24 @@ export function findDefect(call: Call, random: () => number = Math.random): Defe
     }
   }
   return null
+}
+
+/** About one bot round in six finds a defect, enough Rework to feel without drowning the Line. */
+const defectChance = 1 / 6
+
+/**
+ * A round of the bots: they do the Next Thing of each Team Member `plays` lets them have, and now
+ * and then one of them finds a defect in a Piece in their hands.
+ */
+export function botRound(
+  call: Call,
+  plays: (teamMember: string) => boolean,
+  random: () => number = Math.random,
+): { round: Round; defect: Defect | null } {
+  const round = playRound(call, plays)
+  const defect =
+    random() < defectChance
+      ? findDefect(call, random, (teamMember) => teamMember !== null && plays(teamMember))
+      : null
+  return { round, defect }
 }

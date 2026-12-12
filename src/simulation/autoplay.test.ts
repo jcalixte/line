@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { before, test } from "node:test"
 import type { Line } from "../wire.ts"
-import { findDefect, moved, playRound, type Call } from "./autoplay.ts"
+import { botRound, findDefect, moved, playRound, type Call } from "./autoplay.ts"
 
 let gleam: typeof import("../../sim/build/dev/javascript/simulation/simulation.mjs")
 
@@ -61,4 +61,25 @@ test("a found defect opens a Rework on an upstream Work Station, then it is repa
 test("an empty Line has no defect to find", () => {
   gleam.start_empty()
   assert.equal(findDefect(call), null)
+})
+
+test("the bots leave alone the Team Member the player plays, and find defects only in their own hands", () => {
+  gleam.start(gleam.full_team())
+  const teamMembers = JSON.parse(call("GET", "/api/team-members")[1]) as { id: string }[]
+  const player = teamMembers[0].id
+  const plays = (teamMember: string) => teamMember !== player
+  const work = () => call("GET", `/api/team-members/${player}/next`)[1]
+  const before = JSON.parse(work()).assignments
+  let defects = 0
+  for (let i = 0; i < 10; i++) {
+    const { defect } = botRound(call, plays, () => 0)
+    if (!defect) continue
+    defects++
+    const holder = line()
+      .stations.flatMap((one) => one.inProgress)
+      .find((one) => one.piece === defect.piece)
+    assert.notEqual(holder?.teamMemberId, player)
+  }
+  assert.ok(defects > 0)
+  assert.deepEqual(JSON.parse(work()).assignments, before)
 })

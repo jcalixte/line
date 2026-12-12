@@ -13,7 +13,7 @@ import {
   teamMembers as seated,
 } from "../simulation/share"
 import { seatOf } from "../simulation/seats"
-import { findDefect, playRound, type Round } from "../simulation/autoplay"
+import { botRound, findDefect, playRound, type Defect, type Round } from "../simulation/autoplay"
 import {
   actingAs,
   flowed,
@@ -123,9 +123,16 @@ function tell(done: Round) {
     : `Round ${round.value}: nothing moved, no Kanban and no Piece in hand`
 }
 
+/** The Team Members a round plays: not the one the Host plays, nor any a Guest plays. */
+const unplayed = (teamMember: string) =>
+  teamMember !== actingAs.value && !(teamMember in seats.value)
+
+const found = (defect: Defect) =>
+  `${defect.foundBy} found a defect in ${defect.piece}: Rework for ${defect.madeBy}`
+
 async function workRound() {
   try {
-    const done = playRound(quietCall, (teamMember) => !(teamMember in seats.value))
+    const done = playRound(quietCall, unplayed)
     round.value++
     told.value = tell(done)
     await flowed()
@@ -137,14 +144,39 @@ async function workRound() {
 async function raiseDefect() {
   try {
     const defect = findDefect(quietCall)
-    told.value = defect
-      ? `${defect.foundBy} found a defect in ${defect.piece}: Rework for ${defect.madeBy}`
-      : "No Piece in hand to find a defect in: work a round first"
+    told.value = defect ? found(defect) : "No Piece in hand to find a defect in: work a round first"
     if (defect) await flowed()
   } catch (cause) {
     told.value = cause instanceof Error ? cause.message : String(cause)
   }
 }
+
+const paces = [2, 4, 8]
+const pace = ref(4)
+const bots = ref(false)
+let tick: ReturnType<typeof setTimeout> | undefined
+
+/** A hidden page skips its turn: the Line waits for the player to come back. */
+async function botTurn() {
+  if (!document.hidden) {
+    try {
+      const { round: done, defect } = botRound(quietCall, unplayed)
+      round.value++
+      told.value = defect ? `Round ${round.value}: ${found(defect)}` : tell(done)
+      await flowed()
+    } catch (cause) {
+      told.value = cause instanceof Error ? cause.message : String(cause)
+      bots.value = false
+    }
+  }
+  if (bots.value) tick = setTimeout(botTurn, pace.value * 1000)
+}
+
+watch(bots, (on) => {
+  clearTimeout(tick)
+  if (on) tick = setTimeout(botTurn, pace.value * 1000)
+})
+onBeforeUnmount(() => clearTimeout(tick))
 
 const changeError = ref<string | null>(null)
 
@@ -178,7 +210,7 @@ async function pickAgain() {
         <button
           type="button"
           class="btn btn-sm"
-          title="Each Team Member no Guest plays does their Next Thing once, then the end of the Line deploys"
+          title="Each Team Member that neither you nor a Guest plays does their Next Thing once, then the end of the Line deploys"
           @click="workRound"
         >
           Work a round
@@ -191,8 +223,34 @@ async function pickAgain() {
         >
           Find a defect
         </button>
+        <button
+          type="button"
+          class="btn btn-sm gap-1.5"
+          :class="bots ? '' : 'btn-ghost [--btn-rest-fg:var(--color-primary-content)]'"
+          title="Bots play every Team Member that neither you nor a Guest plays, a round every few seconds, and now and then find a defect. Pick yours in Play as to play solo."
+          @click="bots = !bots"
+        >
+          <span
+            class="size-2 rounded-full"
+            :class="bots ? 'bg-success' : 'border border-current'"
+            aria-hidden="true"
+          />
+          {{ bots ? "Pause the bots" : "Start the bots" }}
+        </button>
+        <label v-if="bots" class="sr-only" for="bot-pace">Bot pace</label>
+        <select
+          v-if="bots"
+          id="bot-pace"
+          v-model.number="pace"
+          class="select select-sm w-auto text-base-content"
+        >
+          <option v-for="seconds in paces" :key="seconds" :value="seconds">
+            every {{ seconds }} s
+          </option>
+        </select>
       </div>
-      <span role="status" class="text-sm tabular-nums">{{ told }}</span>
+      <!-- While the bots run, a round every few seconds would talk over the player. -->
+      <span :aria-live="bots ? 'off' : 'polite'" class="text-sm tabular-nums">{{ told }}</span>
       <label class="flex items-center gap-2 text-sm">
         <span>Play as</span>
         <select
