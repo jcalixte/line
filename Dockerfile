@@ -19,18 +19,33 @@ COPY . .
 COPY --from=sim /build/sim/build/dev/javascript ./sim/build/dev/javascript
 RUN pnpm build
 
-FROM ${GLEAM_IMAGE} AS api
+FROM ${GLEAM_IMAGE} AS api-deps
 # sqlight builds the esqlite NIF from C, so the build stage needs a toolchain.
 RUN apk add --no-cache build-base sqlite-dev
 # Link the NIF to Alpine's libsqlite3 instead of compiling the bundled
 # sqlite3.c amalgamation, which costs about a minute per build mode.
 ENV ESQLITE_USE_SYSTEM=1
 WORKDIR /build
+# Download the dependencies and compile them for `gleam test` against a stub
+# module: this layer stays cached until gleam.toml or manifest.toml changes.
+# Not prod: `gleam export` wipes build/prod and recompiles it anyway.
+COPY backend/gleam.toml backend/manifest.toml ./
+RUN mkdir src && echo 'pub fn main() { Nil }' > src/bluebin.gleam \
+  && gleam build \
+  && rm -rf src build/dev/erlang/bluebin
+
+FROM api-deps AS api-src
 COPY backend/ .
 # test/wire_test.gleam reads ../src/wire.ts.
 COPY src/wire.ts /src/wire.ts
+
+# Tests and export run in parallel; the final stage copies /tested so BuildKit
+# cannot skip this stage.
+FROM api-src AS api-test
 ARG SKIP_TESTS=0
-RUN [ "$SKIP_TESTS" = "1" ] || gleam test
+RUN ([ "$SKIP_TESTS" = "1" ] || gleam test) && touch /tested
+
+FROM api-src AS api
 RUN gleam export erlang-shipment
 
 # Same image for the runtime: the esqlite NIF is built against this OTP, this
@@ -40,6 +55,7 @@ FROM ${GLEAM_IMAGE}
 # apk upgrade: pick up Alpine security fixes newer than the base image.
 RUN apk upgrade --no-cache && apk add --no-cache sqlite-libs ca-certificates
 WORKDIR /app
+COPY --from=api-test /tested /tmp/tested
 COPY --from=api /build/build/erlang-shipment ./
 COPY --from=web /app/dist ./static
 # The SQLite file lives here: Coolify mounts the persistent volume on it.
