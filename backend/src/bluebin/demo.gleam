@@ -10,7 +10,7 @@ import gleam/list
 import gleam/string
 
 /// The Team sizes a demo Line comes in, from a small team to the full one.
-pub const team_sizes = [3, 4, 5, 6, 7, 10]
+pub const team_sizes = [3, 4, 5, 6, 7, 8, 9, 10]
 
 pub const full_team = 10
 
@@ -23,6 +23,8 @@ pub fn line_sql(team_size: Int) -> Result(String, Nil) {
     5 -> Ok(five_sql <> history_sql(five_history))
     6 -> Ok(six_sql <> history_sql(six_history))
     7 -> Ok(full_sql <> seven_trim_sql <> history_sql(full_history))
+    8 -> Ok(full_sql <> eight_trim_sql <> history_sql(full_history))
+    9 -> Ok(full_sql <> nine_trim_sql <> history_sql(full_history))
     10 -> Ok(full_sql <> history_sql(full_history))
     _ -> Error(Nil)
   }
@@ -410,6 +412,21 @@ update piece set assignee = 'pe-ines' where assignee = 'pe-marc';
 delete from station_team_member
  where team_member_id in ('pe-marc', 'pe-lila', 'pe-karim');
 delete from team_member where id in ('pe-marc', 'pe-lila', 'pe-karim');
+"
+
+/// The full Line, without the second hands of Web and iOS: Marc still helps
+/// Analysis and Tech Conception.
+const eight_trim_sql =
+  "
+delete from station_team_member where team_member_id in ('pe-lila', 'pe-karim');
+delete from team_member where id in ('pe-lila', 'pe-karim');
+"
+
+/// The full Line, without the second hand of iOS.
+const nine_trim_sql =
+  "
+delete from station_team_member where team_member_id = 'pe-karim';
+delete from team_member where id = 'pe-karim';
 "
 
 const full_history =

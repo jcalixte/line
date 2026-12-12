@@ -70,7 +70,7 @@ pub fn every_read_of_every_demo_line_answers_test() {
 }
 
 pub fn an_unknown_team_size_is_refused_test() {
-  let assert Error(_) = simulation.start(8)
+  let assert Error(_) = simulation.start(11)
 }
 
 pub fn every_demo_line_is_a_design_line_saves_test() {
