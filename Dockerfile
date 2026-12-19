@@ -3,9 +3,18 @@
 
 # Before the first FROM, or the FROM lines below cannot read it.
 ARG GLEAM_IMAGE=ghcr.io/gleam-lang/gleam:v1.19.2-erlang-alpine
+ARG ERLANG_IMAGE=erlang:29.1.3-alpine
+
+# The gleam image is erlang:<OTP>-alpine plus /bin/gleam and lags OTP patch
+# releases, so every Gleam stage and the runtime use ERLANG_IMAGE with gleam
+# copied in.
+FROM ${GLEAM_IMAGE} AS gleam-bin
+
+FROM ${ERLANG_IMAGE} AS gleam
+COPY --from=gleam-bin /bin/gleam /bin/gleam
 
 # vue-tsc checks the Simulation's code, which imports the sim output.
-FROM ${GLEAM_IMAGE} AS sim
+FROM gleam AS sim
 WORKDIR /build
 COPY backend/ backend/
 COPY sim/ sim/
@@ -19,7 +28,7 @@ COPY . .
 COPY --from=sim /build/sim/build/dev/javascript ./sim/build/dev/javascript
 RUN pnpm build
 
-FROM ${GLEAM_IMAGE} AS api-deps
+FROM gleam AS api-deps
 # sqlight builds the esqlite NIF from C, so the build stage needs a toolchain.
 RUN apk add --no-cache build-base sqlite-dev
 # Link the NIF to Alpine's libsqlite3 instead of compiling the bundled
@@ -50,7 +59,7 @@ RUN gleam export erlang-shipment
 
 # Same image for the runtime: the esqlite NIF is built against this OTP, this
 # libc and this libsqlite3, so running it on a different base would fail to load.
-FROM ${GLEAM_IMAGE}
+FROM gleam
 # ca-certificates: the server checks the TLS certificate of Nager.Date.
 # apk upgrade: pick up Alpine security fixes newer than the base image.
 RUN apk upgrade --no-cache && apk add --no-cache sqlite-libs ca-certificates
