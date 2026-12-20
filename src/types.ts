@@ -1,4 +1,4 @@
-// The API shapes come from `./wire`, which `gleam dev` writes from
+// The API shapes come from `./wire`, which typebridge writes from
 // backend/src/bluebin/wire.gleam: change them there.
 import type { Duration, ReorderEffect } from "./wire.ts"
 

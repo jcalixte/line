@@ -1,5 +1,6 @@
-//// `gleam dev` writes `bluebin/wire_json.gleam` and `src/wire.ts` from this
-//// file.
+//// typebridge writes `bluebin/wire_json.gleam` and `src/wire.ts` from this
+//// file: `gleam run -m typebridge -- src/bluebin/wire.gleam
+//// src/bluebin/wire_json.gleam ../src/wire.ts` in backend/.
 ////
 //// - A type with one variant and labelled fields is a JSON object. Field
 ////   types: `String`, `Int`, `Float`, `Bool`, `Option(t)`, `List(t)` and the
