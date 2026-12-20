@@ -1,4 +1,3 @@
-import apoena/otel
 import bluebin/access
 import bluebin/accounts
 import bluebin/andon
@@ -39,6 +38,7 @@ import simplifile
 import sqlight
 import wisp
 import wisp/wisp_mist
+import wisp_otel
 
 pub fn main() {
   wisp.configure_logger()
@@ -281,7 +281,7 @@ fn trace(
     ["api", ..] as segments ->
       case list.last(segments) {
         Ok("events") -> handler()
-        _ -> otel.trace(request, route_template(segments), handler)
+        _ -> wisp_otel.trace(request, route_template(segments), handler)
       }
     _ -> handler()
   }
