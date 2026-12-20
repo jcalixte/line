@@ -3,7 +3,7 @@
 
 # Before the first FROM, or the FROM lines below cannot read it.
 ARG GLEAM_IMAGE=ghcr.io/gleam-lang/gleam:v1.19.2-erlang-alpine
-ARG ERLANG_IMAGE=erlang:29.1.3-alpine
+ARG ERLANG_IMAGE=erlang:29.2.0-alpine
 
 # The gleam image is erlang:<OTP>-alpine plus /bin/gleam and lags OTP patch
 # releases, so every Gleam stage and the runtime use ERLANG_IMAGE with gleam
