@@ -7,16 +7,20 @@ gleam_stdlib = ">= 1.0.0 and < 2.0.0"
 wisp = ">= 2.2.2 and < 3.0.0"
 mist = ">= 6.0.3 and < 7.0.0"
 gleam_erlang = ">= 1.3.0 and < 2.0.0"
-# 4.4.0 deprecates `http.Header`, which mist, wisp and gramps still use: lift
-# the cap once they move to `#(String, String)`.
-gleam_http = ">= 4.3.0 and < 4.4.0"
+# apoena_otel needs 4.5. Since 4.4 mist, wisp and gramps warn that `http.Header`
+# is deprecated; the warnings are theirs and harmless.
+gleam_http = ">= 4.5.0 and < 5.0.0"
 gleam_json = ">= 3.1.0 and < 4.0.0"
 sqlight = ">= 1.2.0 and < 2.0.0"
 simplifile = ">= 2.7.0 and < 3.0.0"
 gleam_otp = ">= 1.3.0 and < 2.0.0"
 gleam_httpc = ">= 5.0.0 and < 6.0.0"
 envoy = ">= 1.2.0 and < 2.0.0"
+apoena_otel = ">= 1.0.0 and < 2.0.0"
 
 [dev_dependencies]
 gleeunit = ">= 1.0.0 and < 2.0.0"
 typebridge = ">= 1.0.0 and < 2.0.0"
+
+[erlang]
+extra_applications = ["opentelemetry_exporter", "opentelemetry"]

@@ -1,3 +1,4 @@
+import apoena/otel
 import bluebin/access
 import bluebin/accounts
 import bluebin/andon
@@ -188,6 +189,7 @@ pub fn handle_request(
   use <- spa.serve(request, from: static_directory)
   use <- wisp.log_request(request)
   use <- wisp.rescue_crashes
+  use <- trace(request)
 
   case wisp.path_segments(request) {
     // Open: the container healthcheck has no identity.
@@ -264,6 +266,85 @@ pub fn handle_request(
         _ -> wisp.not_found()
       }
     }
+  }
+}
+
+/// The healthcheck polls every few seconds, so it stays untraced, and so do
+/// the event streams: mist answers them before wisp, and a span would last
+/// as long as the socket.
+fn trace(
+  request: wisp.Request,
+  handler: fn() -> wisp.Response,
+) -> wisp.Response {
+  case wisp.path_segments(request) {
+    ["api", "health"] -> handler()
+    ["api", ..] as segments ->
+      case list.last(segments) {
+        Ok("events") -> handler()
+        _ -> otel.trace(request, route_template(segments), handler)
+      }
+    _ -> handler()
+  }
+}
+
+/// The span name: mirrors `handle_request`, then the Line routes of
+/// `open_line` and `route`, with every variable segment a placeholder.
+pub fn route_template(segments: List(String)) -> String {
+  case segments {
+    ["api", "health"] -> "/api/health"
+    ["api", "s", _, "lines", _, ..rest] ->
+      line_template("/api/s/{owner}/lines/{line}", rest)
+    ["api", "holidays", "countries"] -> "/api/holidays/countries"
+    ["api", "holidays", _, _] -> "/api/holidays/{year}/{country}"
+    ["api", "account"] -> "/api/account"
+    ["api", "invitations"] -> "/api/invitations"
+    ["api", "workspaces"] -> "/api/workspaces"
+    ["api", "lines"] -> "/api/lines"
+    ["api", "lines", _, ..rest] -> line_template("/api/lines/{line}", rest)
+    ["api", "w", _, "lines", _, ..rest] ->
+      line_template("/api/w/{owner}/lines/{line}", rest)
+    ["api", ..rest] -> line_template("/api", rest)
+    _ -> "unmatched"
+  }
+}
+
+fn line_template(prefix: String, rest: List(String)) -> String {
+  let suffix = case rest {
+    [] -> Ok("")
+    ["sharing"] -> Ok("/sharing")
+    ["events"] -> Ok("/events")
+    ["demands"] -> Ok("/demands")
+    ["demands", _, "code"] -> Ok("/demands/{demand}/code")
+    ["line"] -> Ok("/line")
+    ["backlog"] -> Ok("/backlog")
+    ["backlog", "urgent"] -> Ok("/backlog/urgent")
+    ["backlog", "route"] -> Ok("/backlog/route")
+    ["pull"] -> Ok("/pull")
+    ["finish"] -> Ok("/finish")
+    ["deploy"] -> Ok("/deploy")
+    ["release"] -> Ok("/release")
+    ["rework"] -> Ok("/rework")
+    ["rework", "repair"] -> Ok("/rework/repair")
+    ["help"] -> Ok("/help")
+    ["help", "stop"] -> Ok("/help/stop")
+    ["andons"] -> Ok("/andons")
+    ["andon"] -> Ok("/andon")
+    ["andon", "close"] -> Ok("/andon/close")
+    ["assign"] -> Ok("/assign")
+    ["team-members"] -> Ok("/team-members")
+    ["team-members", _, "next"] -> Ok("/team-members/{team_member}/next")
+    ["design"] -> Ok("/design")
+    ["labels"] -> Ok("/labels")
+    ["measures"] -> Ok("/measures")
+    ["measures", "weeks"] -> Ok("/measures/weeks")
+    ["line-changes"] -> Ok("/line-changes")
+    ["calendar"] -> Ok("/calendar")
+    ["steps", _] -> Ok("/steps/{position}")
+    _ -> Error(Nil)
+  }
+  case suffix {
+    Ok(suffix) -> prefix <> suffix
+    Error(Nil) -> "unmatched"
   }
 }
 

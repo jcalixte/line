@@ -6,7 +6,7 @@ description = "The API's Line routes, run in the browser on an in-memory SQLite 
 [dependencies]
 bluebin = { path = "../backend" }
 gleam_stdlib = ">= 1.0.0 and < 2.0.0"
-gleam_http = ">= 4.3.0 and < 4.4.0"
+gleam_http = ">= 4.5.0 and < 5.0.0"
 sqlight = ">= 1.2.0 and < 2.0.0"
 wisp = ">= 2.2.2 and < 3.0.0"
 
