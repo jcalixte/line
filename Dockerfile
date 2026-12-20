@@ -35,27 +35,26 @@ RUN apk add --no-cache build-base sqlite-dev
 # sqlite3.c amalgamation, which costs about a minute per build mode.
 ENV ESQLITE_USE_SYSTEM=1
 WORKDIR /build
-# Download the dependencies and compile them for `gleam test` against a stub
-# module: this layer stays cached until gleam.toml or manifest.toml changes.
-# Not prod: `gleam export` wipes build/prod and recompiles it anyway.
+# Download the dependencies and compile them against a stub module: this
+# layer stays cached until gleam.toml or manifest.toml changes.
 COPY backend/gleam.toml backend/manifest.toml ./
 RUN mkdir src && echo 'pub fn main() { Nil }' > src/bluebin.gleam \
   && gleam build \
   && rm -rf src build/dev/erlang/bluebin
 
-FROM api-deps AS api-src
+FROM api-deps AS api
 COPY backend/ .
 # test/wire_test.gleam reads ../src/wire.ts.
 COPY src/wire.ts /src/wire.ts
-
-# Tests and export run in parallel; the final stage copies /tested so BuildKit
-# cannot skip this stage.
-FROM api-src AS api-test
 ARG SKIP_TESTS=0
-RUN ([ "$SKIP_TESTS" = "1" ] || gleam test) && touch /tested
-
-FROM api-src AS api
-RUN gleam export erlang-shipment
+RUN if [ "$SKIP_TESTS" = "1" ]; then gleam build; else gleam test; fi
+# `gleam export erlang-shipment` always recompiles every dependency from
+# scratch, so ship the build above instead, laid out like a shipment
+# (dev-only packages included).
+RUN set -e; mkdir /shipment; cd build/dev/erlang; for ebin in */ebin; do \
+      p=${ebin%/ebin}; mkdir /shipment/$p; cp -r $ebin /shipment/$p/; \
+      if [ -d $p/priv ]; then cp -r $p/priv /shipment/$p/; fi; \
+    done
 
 # Same image for the runtime: the esqlite NIF is built against this OTP, this
 # libc and this libsqlite3, so running it on a different base would fail to load.
@@ -64,8 +63,7 @@ FROM gleam
 # apk upgrade: pick up Alpine security fixes newer than the base image.
 RUN apk upgrade --no-cache && apk add --no-cache sqlite-libs ca-certificates
 WORKDIR /app
-COPY --from=api-test /tested /tmp/tested
-COPY --from=api /build/build/erlang-shipment ./
+COPY --from=api /shipment ./
 COPY --from=web /app/dist ./static
 # The SQLite file lives here: Coolify mounts the persistent volume on it.
 RUN mkdir -p /app/data
@@ -75,4 +73,5 @@ ENV PORT=8000
 # IPv4 only, and busybox wget resolves localhost to ::1 first.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8000/api/health || exit 1
-ENTRYPOINT ["./entrypoint.sh", "run"]
+# What the entrypoint.sh of `gleam export erlang-shipment` runs.
+ENTRYPOINT ["sh", "-c", "exec erl -pa /app/*/ebin -eval 'bluebin@@main:run(bluebin)' -noshell"]
