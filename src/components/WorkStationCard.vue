@@ -230,7 +230,7 @@ const reworkHours = computed(() => Math.round(props.station.reworkHours * 10) / 
           <div
             v-if="pullWarning"
             :id="`pull-warning-${station.id}`"
-            class="tooltip-content text-xs"
+            class="tooltip-content max-w-full text-xs"
           >
             {{ pullWarning }}
           </div>
