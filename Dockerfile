@@ -69,6 +69,10 @@ COPY --from=web /app/dist ./static
 RUN mkdir -p /app/data
 EXPOSE 8000
 ENV PORT=8000
+# Two schedulers and two dirty IO threads, not one: wall screens hold Server-Sent Events streams,
+# the Heijunka sequencer computes, and esqlite runs every SQLite call on a dirty IO thread, so one
+# would queue every read behind a slow write. Otherwise sized like the idle apps (server ADR 0002).
+ENV ERL_FLAGS="+S 2:2 +SDcpu 1:1 +SDio 2 +A 1 +sbwt none +sbwtdcpu none +sbwtdio none +Mea min"
 # For a plain `docker run`; Coolify runs its own. 127.0.0.1: mist listens on
 # IPv4 only, and busybox wget resolves localhost to ::1 first.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
